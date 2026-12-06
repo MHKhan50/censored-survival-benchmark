@@ -82,7 +82,7 @@ Leakage check on flchain: adding one post-outcome variable (whether a cause of d
 4. **A single leaked variable looks like a breakthrough.** A jump from 0.79 to 0.93 is what leakage looks like; any
    survival result far above the field should be checked for post-outcome information first.
 
-**Limits.** Four cohorts, three model families, default hyperparameters (no tuning, for either model); the discrete-time
+**Limits.** Four cohorts, three model families, default hyperparameters (no tuning, for any model); the discrete-time
 survival function is read at the start of each interval, which slightly overstates survival; no external validation
 across cohorts.
 
