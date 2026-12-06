@@ -9,4 +9,4 @@ authors:
 version: 0.1.0
 date-released: 2026-12-06
 license: MIT
-repository-code: "https://github.com/MHKhan50/censored-survival-benchmark"
+repository-code: "https://github.com/MHKhan50/cox-vs-ml-survival-evaluation"
