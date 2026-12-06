@@ -1,0 +1,69 @@
+"""Repeated 70/30 splits (stratified by event) on each cohort. For each split: Cox, discrete-time GBM, naive GBM and
+Kaplan-Meier (no covariates). Metrics: Harrell's C, Uno's C (tau = 80th percentile of training times), IPCW
+integrated Brier score over 10 times between the 10th and 80th percentiles of training event times.
+Extra: on flchain, a post-outcome variable (cause of death recorded) is added to show what leakage looks like."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from sklearn.model_selection import train_test_split
+
+from . import data as D
+from .metrics import harrell, ibs, km, step, uno
+from .models import Cox, DiscreteTimeGBM, NaiveGBM
+
+MODELS = {"cox": Cox, "dt_gbm": DiscreteTimeGBM, "naive_gbm": NaiveGBM}
+
+
+def one_split(ds, seed, models=MODELS):
+    X, t, e = ds["X"], ds["time"], ds["event"]
+    tr, te = train_test_split(np.arange(len(t)), test_size=0.3, random_state=seed, stratify=e)
+    tau = np.quantile(t[tr], 0.8)
+    grid = np.quantile(t[tr][e[tr]], np.linspace(0.1, 0.8, 10))
+    out = {}
+    ku, ks = km(t[tr], e[tr])
+    S_km = np.repeat(step(ku, ks, grid, left=False)[None, :], len(te), 0)
+    out["kaplan_meier"] = {"ibs": ibs(t[te], e[te], S_km, grid, t[tr], e[tr])[0], "harrell": 0.5, "uno": 0.5}
+    for name, M in models.items():
+        m = M().fit(X.iloc[tr], t[tr], e[tr])
+        r = m.risk(X.iloc[te]); S = m.survival(X.iloc[te], grid)
+        out[name] = {"harrell": harrell(t[te], e[te], r), "uno": uno(t[te], e[te], r, t[tr], e[tr], tau),
+                     "ibs": ibs(t[te], e[te], S, grid, t[tr], e[tr])[0]}
+    return out
+
+
+def summarise(splits):
+    names = splits[0].keys(); res = {}
+    for n in names:
+        res[n] = {k: {"mean": float(np.mean([s[n][k] for s in splits])),
+                      "lo": float(np.quantile([s[n][k] for s in splits], .025)),
+                      "hi": float(np.quantile([s[n][k] for s in splits], .975))} for k in ("harrell", "uno", "ibs")}
+    d = np.array([s["dt_gbm"]["uno"] - s["cox"]["uno"] for s in splits])
+    db = np.array([s["dt_gbm"]["ibs"] - s["cox"]["ibs"] for s in splits])
+    res["dt_gbm_minus_cox"] = {"uno_mean": float(d.mean()), "uno_min": float(d.min()), "uno_max": float(d.max()),
+                               "splits_gbm_better_uno": int((d > 0).sum()), "ibs_mean": float(db.mean()),
+                               "splits_gbm_better_ibs": int((db < 0).sum()), "n_splits": len(splits)}
+    return res
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(); ap.add_argument("--data", default="data"); ap.add_argument("--out", default="results")
+    ap.add_argument("--repeats", type=int, default=10)
+    a = ap.parse_args(argv); res = {}
+    for name in D.SPEC:
+        ds = D.load(name, a.data)
+        info = {"n": int(len(ds["time"])), "events": int(ds["event"].sum()), "features": int(ds["X"].shape[1])}
+        res[name] = {"data": info, **summarise([one_split(ds, s) for s in range(a.repeats)])}
+        print(name, json.dumps(info), {k: round(v["uno"]["mean"], 3) for k, v in res[name].items() if "uno" in v},
+              {k: round(v["ibs"]["mean"], 4) for k, v in res[name].items() if "ibs" in v}, flush=True)
+    leak = D.load("flchain", a.data, with_leak=True)
+    res["flchain_with_leak"] = summarise([one_split(leak, s, {"cox": Cox, "dt_gbm": DiscreteTimeGBM}) for s in range(3)])
+    print("leak", {k: round(v["uno"]["mean"], 3) for k, v in res["flchain_with_leak"].items() if "uno" in v}, flush=True)
+    Path(a.out).mkdir(exist_ok=True); Path(a.out, "summary.json").write_text(json.dumps(res, indent=1))
+
+
+if __name__ == "__main__":
+    main()

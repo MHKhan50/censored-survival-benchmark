@@ -1,0 +1,11 @@
+[project]
+name = "survbench"
+version = "0.1.0"
+description = "Cox versus machine-learning survival models on real censored cohorts, with IPCW metrics and a leakage check"
+requires-python = ">=3.9"
+dependencies = ["numpy", "pandas", "scipy", "scikit-learn"]
+license = {text = "MIT"}
+authors = [{name = "Muzammal Hussain"}]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
