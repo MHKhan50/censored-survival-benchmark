@@ -55,13 +55,25 @@ GBM minus Cox, Uno's C, per split:
 | WHAS500 | −0.015 | −0.044 | +0.009 | 4 of 20 |
 | ACTG 320 | −0.030 | −0.117 | +0.027 | 5 of 20 |
 
+**Random survival forest** (scikit-survival, 300 trees, minimum leaf 15; same 20 splits; `results/summary_rsf.json`).
+Uno's C / integrated Brier score, mean over splits, and RSF minus Cox per split:
+
+| Cohort | Cox | Discrete-time GBM | Random survival forest | RSF − Cox, Uno's C [smallest, largest] | Splits where RSF is better (C / IBS) |
+|---|---|---|---|---|---|
+| flchain | 0.792 / 0.081 | 0.795 / 0.081 | 0.791 / 0.081 | −0.000 [−0.009, +0.006] | 10 / 15 of 20 |
+| GBSG2 | 0.656 / 0.158 | 0.636 / 0.168 | **0.679 / 0.151** | **+0.022** [−0.011, +0.050] | **18 / 19 of 20** |
+| WHAS500 | 0.765 / 0.145 | 0.750 / 0.161 | 0.766 / 0.150 | +0.001 [−0.026, +0.019] | 11 / 6 of 20 |
+| ACTG 320 | **0.730 / 0.039** | 0.698 / 0.043 | 0.719 / 0.040 | −0.011 [−0.080, +0.056] | 6 / 8 of 20 |
+
 Leakage check on flchain: adding one post-outcome variable (whether a cause of death is recorded) raises Uno's C from
 0.79 to **0.93** for both models.
 
 **What the numbers say**
-1. **Cox is hard to beat on small clinical cohorts.** On GBSG2, WHAS500 and ACTG 320 (500 to 1,151 people) the
-   boosted model is worse on average in both ranking and calibration. Only on the large flchain cohort does it edge
-   ahead, by 0.003, consistently but too little to matter.
+1. **Which machine-learning model matters more than "ML or not".** The boosted discrete-time model never beats Cox on
+   the small clinical cohorts, but a random survival forest does on GBSG2 (+0.022 Uno's C, better in 18 of 20 splits
+   and on calibration in 19), where tumour size, nodes and hormone receptors act non-linearly. On WHAS500 the forest
+   ties Cox, on flchain all three tie, and on ACTG 320, with only 96 events, Cox stays ahead. A claim that "ML beats
+   Cox" or "Cox is enough" needs the cohort and the model named.
 2. **One split can tell either story.** On ACTG 320 the difference ranges from −0.117 to +0.027 across splits, and the
    GBM wins 5 of 20. A paper reporting a single split could honestly claim either model is better.
 3. **The C-index does not see the censoring mistake; the Brier score does.** The naive classifier ranks people almost
@@ -70,7 +82,7 @@ Leakage check on flchain: adding one post-outcome variable (whether a cause of d
 4. **A single leaked variable looks like a breakthrough.** A jump from 0.79 to 0.93 is what leakage looks like; any
    survival result far above the field should be checked for post-outcome information first.
 
-**Limits.** Four cohorts, two model families, default hyperparameters (no tuning, for either model); the discrete-time
+**Limits.** Four cohorts, three model families, default hyperparameters (no tuning, for either model); the discrete-time
 survival function is read at the start of each interval, which slightly overstates survival; no external validation
 across cohorts.
 
