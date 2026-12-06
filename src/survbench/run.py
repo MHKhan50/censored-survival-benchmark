@@ -12,6 +12,7 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 
 from . import data as D
+from . import nhanes as N
 from .metrics import harrell, ibs, km, step, uno
 from .models import RSF, Cox, DiscreteTimeGBM, NaiveGBM
 
@@ -84,21 +85,27 @@ def main(argv=None):
     ap.add_argument("--repeats", type=int, default=10)
     ap.add_argument("--with-rsf", action="store_true", help="add a random survival forest (needs scikit-survival)")
     ap.add_argument("--tune", action="store_true", help="choose hyperparameters by inner 3-fold cross-validation")
+    ap.add_argument("--cohorts", default=",".join(D.SPEC), help="comma-separated; the four defaults and/or nhanes")
     a = ap.parse_args(argv); res = {}
+    cohorts = a.cohorts.split(",")
     if a.with_rsf:
         MODELS["rsf"] = RSF
-    for name in D.SPEC:
-        ds = D.load(name, a.data)
+    for name in cohorts:
+        ds = N.load(a.data) if name == "nhanes" else D.load(name, a.data)
         info = {"n": int(len(ds["time"])), "events": int(ds["event"].sum()), "features": int(ds["X"].shape[1])}
         splits = [one_split(ds, s, tune=a.tune) for s in range(a.repeats)]
         res[name] = {"data": info, **summarise(splits),
                      "chosen_params": {m: [s[m].get("params") for s in splits] for m in splits[0] if "params" in splits[0][m]}}
         print(name, json.dumps(info), {k: round(v["uno"]["mean"], 3) for k, v in res[name].items() if "uno" in v},
               {k: round(v["ibs"]["mean"], 4) for k, v in res[name].items() if "ibs" in v}, flush=True)
-    leak = D.load("flchain", a.data, with_leak=True)
-    res["flchain_with_leak"] = summarise([one_split(leak, s, {"cox": Cox, "dt_gbm": DiscreteTimeGBM}) for s in range(3)])
-    print("leak", {k: round(v["uno"]["mean"], 3) for k, v in res["flchain_with_leak"].items() if "uno" in v}, flush=True)
-    Path(a.out).mkdir(exist_ok=True); Path(a.out, ("summary_tuned.json" if a.tune else "summary_rsf.json" if a.with_rsf else "summary.json")).write_text(json.dumps(res, indent=1))
+    if "flchain" in cohorts:
+        leak = D.load("flchain", a.data, with_leak=True)
+        res["flchain_with_leak"] = summarise([one_split(leak, s, {"cox": Cox, "dt_gbm": DiscreteTimeGBM}) for s in range(3)])
+        print("leak", {k: round(v["uno"]["mean"], 3) for k, v in res["flchain_with_leak"].items() if "uno" in v}, flush=True)
+    name = "summary_tuned" if a.tune else "summary_rsf" if a.with_rsf else "summary"
+    if cohorts != list(D.SPEC):
+        name += "_" + "_".join(cohorts)
+    Path(a.out).mkdir(exist_ok=True); Path(a.out, name + ".json").write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":
