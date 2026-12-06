@@ -97,3 +97,28 @@ class NaiveGBM:
 
     def survival(self, X, grid):
         return np.repeat(1 - self.risk(X)[:, None], len(grid), 1)
+
+
+class RSF:
+    """Random survival forest (Ishwaran et al., 2008) from scikit-survival; optional dependency
+    (pip install scikit-survival). Survival curves are read off the forest's event-time grid."""
+    def __init__(self, seed: int = 0):
+        self.seed = seed
+
+    def fit(self, X, t, e):
+        from sksurv.ensemble import RandomSurvivalForest
+        from sksurv.util import Surv
+        self.p = prep().fit(X)
+        self.m = RandomSurvivalForest(n_estimators=300, min_samples_leaf=15, max_features="sqrt", n_jobs=-1,
+                                      random_state=self.seed).fit(self.p.transform(X), Surv.from_arrays(e.astype(bool), t))
+        return self
+
+    def risk(self, X):
+        return self.m.predict(self.p.transform(X))
+
+    def survival(self, X, grid):
+        S = self.m.predict_survival_function(self.p.transform(X), return_array=True)
+        ut = self.m.unique_times_
+        idx = np.searchsorted(ut, grid, side="right") - 1
+        S0 = np.c_[np.ones(len(S)), S]
+        return S0[:, idx + 1]

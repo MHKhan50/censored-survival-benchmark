@@ -13,7 +13,7 @@ from sklearn.model_selection import train_test_split
 
 from . import data as D
 from .metrics import harrell, ibs, km, step, uno
-from .models import Cox, DiscreteTimeGBM, NaiveGBM
+from .models import RSF, Cox, DiscreteTimeGBM, NaiveGBM
 
 MODELS = {"cox": Cox, "dt_gbm": DiscreteTimeGBM, "naive_gbm": NaiveGBM}
 
@@ -41,6 +41,12 @@ def summarise(splits):
         res[n] = {k: {"mean": float(np.mean([s[n][k] for s in splits])),
                       "lo": float(np.quantile([s[n][k] for s in splits], .025)),
                       "hi": float(np.quantile([s[n][k] for s in splits], .975))} for k in ("harrell", "uno", "ibs")}
+    if "rsf" in splits[0]:
+        dr = np.array([s["rsf"]["uno"] - s["cox"]["uno"] for s in splits])
+        dbr = np.array([s["rsf"]["ibs"] - s["cox"]["ibs"] for s in splits])
+        res["rsf_minus_cox"] = {"uno_mean": float(dr.mean()), "uno_min": float(dr.min()), "uno_max": float(dr.max()),
+                                "splits_rsf_better_uno": int((dr > 0).sum()), "ibs_mean": float(dbr.mean()),
+                                "splits_rsf_better_ibs": int((dbr < 0).sum()), "n_splits": len(splits)}
     d = np.array([s["dt_gbm"]["uno"] - s["cox"]["uno"] for s in splits])
     db = np.array([s["dt_gbm"]["ibs"] - s["cox"]["ibs"] for s in splits])
     res["dt_gbm_minus_cox"] = {"uno_mean": float(d.mean()), "uno_min": float(d.min()), "uno_max": float(d.max()),
@@ -52,7 +58,10 @@ def summarise(splits):
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--data", default="data"); ap.add_argument("--out", default="results")
     ap.add_argument("--repeats", type=int, default=10)
+    ap.add_argument("--with-rsf", action="store_true", help="add a random survival forest (needs scikit-survival)")
     a = ap.parse_args(argv); res = {}
+    if a.with_rsf:
+        MODELS["rsf"] = RSF
     for name in D.SPEC:
         ds = D.load(name, a.data)
         info = {"n": int(len(ds["time"])), "events": int(ds["event"].sum()), "features": int(ds["X"].shape[1])}
@@ -62,7 +71,7 @@ def main(argv=None):
     leak = D.load("flchain", a.data, with_leak=True)
     res["flchain_with_leak"] = summarise([one_split(leak, s, {"cox": Cox, "dt_gbm": DiscreteTimeGBM}) for s in range(3)])
     print("leak", {k: round(v["uno"]["mean"], 3) for k, v in res["flchain_with_leak"].items() if "uno" in v}, flush=True)
-    Path(a.out).mkdir(exist_ok=True); Path(a.out, "summary.json").write_text(json.dumps(res, indent=1))
+    Path(a.out).mkdir(exist_ok=True); Path(a.out, "summary_rsf.json" if a.with_rsf else "summary.json").write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":
