@@ -1,9 +1,9 @@
-# Censored Survival Benchmark
+# Cox vs Machine-Learning Survival Models on Censored Cohorts
 
 **On real cohorts where many people are still alive at the end of follow-up, does a machine-learning survival model
 beat the Cox model? And which evaluation mistakes change the answer?**
 
-Version `0.1.0` · Python 3.9+ · numpy, pandas, scipy, scikit-learn · CPU, about 1 minute
+Version `0.2.0` · Python 3.9+ · numpy, pandas, scipy, scikit-learn, scikit-survival (RSF) · CPU: four cohorts about 1 minute; NHANES about 1 hour
 
 ## Data
 Four public censored cohorts, as distributed with scikit-survival and downloaded from its GitHub repository (not
@@ -19,6 +19,11 @@ committed):
 Columns that are known only after the outcome or that duplicate it are removed (flchain: cause of death, sample year,
 FLC group; ACTG 320: the death-only time and status, the duplicate treatment code). Three flchain records with zero
 follow-up are dropped.
+
+A fifth, large cohort (`--cohorts nhanes`, `src/survbench/nhanes.py`): **NHANES 1999-2010** adults aged 20-84 linked to
+the NCHS public-use mortality file (follow-up to 2019), downloaded from CDC/NCHS. It has 27,964 people, 5,732 deaths and
+15 features: age, sex, race/ethnicity and nine routine blood measures. Records with any blood measure missing are
+dropped.
 
 ## Models
 - **Cox** proportional hazards (Breslow ties, small L2 penalty), written out in numpy/scipy and checked in a test that
@@ -82,6 +87,27 @@ and the shallowest GBM trees (7 leaves, learning rate 0.03), a sign that these c
 Leakage check on flchain: adding one post-outcome variable (whether a cause of death is recorded) raises Uno's C from
 0.79 to **0.93** for both models.
 
+### The large cohort: NHANES 1999-2010 with mortality follow-up
+These results come from the Kaggle CPU notebook `notebooks/nhanes_survival_cpu.ipynb`, stored in `results/kaggle-nhanes/`.
+
+| Model | Uno's C, defaults (20 splits) | Uno's C, tuned (5 splits) | IBS, tuned (lower is better) |
+|---|---|---|---|
+| Kaplan-Meier | 0.500 | 0.500 | 0.0828 |
+| Cox | 0.857 | 0.857 | 0.0583 |
+| Discrete-time GBM | 0.859 | 0.860 | **0.0574** |
+| Random survival forest | 0.858 | 0.859 | **0.0574** |
+| Naive GBM (censoring ignored) | 0.857 | 0.858 | 0.0929 |
+
+Difference from Cox, defaults, 20 splits:
+
+| Model | Uno's C [smallest, largest] | Splits better on Uno's C | IBS | Splits better on IBS |
+|---|---|---|---|---|
+| Discrete-time GBM | +0.0022 [−0.0003, +0.0041] | 18 of 20 | −0.0008 | 20 of 20 |
+| Random survival forest | +0.0013 [−0.0022, +0.0045] | 15 of 20 | −0.0005 | 20 of 20 |
+
+With tuning, the gains are +0.0021 for the GBM (4 of 5 splits) and +0.0016 for the forest (3 of 5). Both improve the
+IBS in all 5 splits.
+
 **What the numbers say**
 1. **Which model, and which cohort, matter more than "ML or not", and tuning does not change that.** With every model
    tuned inside each split, the forest still beats Cox on GBSG2 (+0.019, 17 of 20 splits), the boosted model now edges
@@ -93,10 +119,15 @@ Leakage check on flchain: adding one post-outcome variable (whether a cause of d
 3. **The C-index does not see the censoring mistake; the Brier score does.** The naive classifier ranks people almost
    as well as Cox on flchain (Uno's C 0.792), but its survival estimates are worse than having no covariates at all
    (IBS 0.127 against 0.107 for Kaplan-Meier). Discrimination alone is not enough to judge a survival model.
-4. **A single leaked variable looks like a breakthrough.** A jump from 0.79 to 0.93 is what leakage looks like; any
+4. **With 28,000 people the ML models win consistently, but by very little.** On NHANES the boosted model beats Cox in
+   18 of 20 splits and gives better survival estimates in all 20. The gain, however, is about 0.002 in C, a fifth of a
+   point. More data makes the ML advantage reliable, but it does not make it large. With routine blood measures and
+   age, a well-specified Cox model captures nearly all the signal. The naive classifier again ranks as well as the
+   others but gives the worst survival estimates (IBS 0.093, against 0.083 for Kaplan-Meier).
+5. **A single leaked variable looks like a breakthrough.** A jump from 0.79 to 0.93 is what leakage looks like; any
    survival result far above the field should be checked for post-outcome information first.
 
-**Limits.** Four cohorts, three model families, hyperparameter grids are small (four to six settings per model); the discrete-time
+**Limits.** Five cohorts (NHANES tuned on 5 splits only, because tuning the forest at this size is slow), three model families, hyperparameter grids are small (four to six settings per model); the discrete-time
 survival function is read at the start of each interval, which slightly overstates survival; no external validation
 across cohorts.
 

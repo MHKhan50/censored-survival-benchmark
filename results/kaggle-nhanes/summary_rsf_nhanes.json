@@ -1,0 +1,202 @@
+{
+ "nhanes": {
+  "data": {
+   "n": 27964,
+   "events": 5732,
+   "features": 15
+  },
+  "kaplan_meier": {
+   "harrell": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "uno": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "ibs": {
+    "mean": 0.08333972445857511,
+    "lo": 0.0811935101516922,
+    "hi": 0.08579484693188856
+   }
+  },
+  "cox": {
+   "harrell": {
+    "mean": 0.8609084941410279,
+    "lo": 0.8541384927454132,
+    "hi": 0.8650838066097779
+   },
+   "uno": {
+    "mean": 0.8571409719292138,
+    "lo": 0.8509878697102428,
+    "hi": 0.8616854184217996
+   },
+   "ibs": {
+    "mean": 0.05874803133313158,
+    "lo": 0.05779627169766827,
+    "hi": 0.06029107479482356
+   }
+  },
+  "dt_gbm": {
+   "harrell": {
+    "mean": 0.8639808309322723,
+    "lo": 0.8576671763839501,
+    "hi": 0.8681056636708051
+   },
+   "uno": {
+    "mean": 0.8593381387688768,
+    "lo": 0.8537017962975553,
+    "hi": 0.864765622263641
+   },
+   "ibs": {
+    "mean": 0.05790065287200238,
+    "lo": 0.056908664661687425,
+    "hi": 0.05933829135172122
+   }
+  },
+  "naive_gbm": {
+   "harrell": {
+    "mean": 0.8623720235217801,
+    "lo": 0.8560347464751903,
+    "hi": 0.8668407851530336
+   },
+   "uno": {
+    "mean": 0.8574866172118215,
+    "lo": 0.8518630809911981,
+    "hi": 0.8632259648523712
+   },
+   "ibs": {
+    "mean": 0.09281445381031636,
+    "lo": 0.09029631765633826,
+    "hi": 0.09467077350105593
+   }
+  },
+  "rsf": {
+   "harrell": {
+    "mean": 0.863318163817889,
+    "lo": 0.8574758494774097,
+    "hi": 0.8686176637783863
+   },
+   "uno": {
+    "mean": 0.8584087748695636,
+    "lo": 0.8515681014758594,
+    "hi": 0.8644367210928723
+   },
+   "ibs": {
+    "mean": 0.05825990259494347,
+    "lo": 0.05742108516295136,
+    "hi": 0.05953219141128398
+   }
+  },
+  "rsf_minus_cox": {
+   "uno_mean": 0.0012678029403498325,
+   "uno_min": -0.002157841511084224,
+   "uno_max": 0.004495615597460256,
+   "splits_rsf_better_uno": 15,
+   "ibs_mean": -0.00048812873818810526,
+   "splits_rsf_better_ibs": 20,
+   "n_splits": 20
+  },
+  "dt_gbm_minus_cox": {
+   "uno_mean": 0.002197166839662851,
+   "uno_min": -0.0002668951256632468,
+   "uno_max": 0.004104646372562137,
+   "splits_gbm_better_uno": 18,
+   "ibs_mean": -0.0008473784611291935,
+   "splits_gbm_better_ibs": 20,
+   "n_splits": 20
+  },
+  "chosen_params": {
+   "cox": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "dt_gbm": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "naive_gbm": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "rsf": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ }
+}
