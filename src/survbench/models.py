@@ -50,8 +50,8 @@ class Cox:
 
 
 class DiscreteTimeGBM:
-    def __init__(self, k: int = 10, seed: int = 0):
-        self.k, self.seed = k, seed
+    def __init__(self, k: int = 10, seed: int = 0, learning_rate: float = 0.05, max_leaf_nodes: int = 15):
+        self.k, self.seed, self.lr, self.leaves = k, seed, learning_rate, max_leaf_nodes
 
     def fit(self, X, t, e):
         self.p = prep().fit(X); Z = self.p.transform(X)
@@ -62,7 +62,7 @@ class DiscreteTimeGBM:
             for k in range(j[i] + 1):
                 rows.append(i); js.append(k); ys.append(int(e[i] and k == j[i]))
         A = np.c_[Z[rows], js]
-        self.m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15,
+        self.m = HistGradientBoostingClassifier(max_iter=200, learning_rate=self.lr, max_leaf_nodes=self.leaves,
                                                 l2_regularization=1.0, random_state=self.seed).fit(A, ys)
         return self
 
@@ -102,14 +102,14 @@ class NaiveGBM:
 class RSF:
     """Random survival forest (Ishwaran et al., 2008) from scikit-survival; optional dependency
     (pip install scikit-survival). Survival curves are read off the forest's event-time grid."""
-    def __init__(self, seed: int = 0):
-        self.seed = seed
+    def __init__(self, seed: int = 0, min_samples_leaf: int = 15, max_features="sqrt"):
+        self.seed, self.leaf, self.mf = seed, min_samples_leaf, max_features
 
     def fit(self, X, t, e):
         from sksurv.ensemble import RandomSurvivalForest
         from sksurv.util import Surv
         self.p = prep().fit(X)
-        self.m = RandomSurvivalForest(n_estimators=300, min_samples_leaf=15, max_features="sqrt", n_jobs=-1,
+        self.m = RandomSurvivalForest(n_estimators=300, min_samples_leaf=self.leaf, max_features=self.mf, n_jobs=-1,
                                       random_state=self.seed).fit(self.p.transform(X), Surv.from_arrays(e.astype(bool), t))
         return self
 

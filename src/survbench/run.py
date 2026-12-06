@@ -16,9 +16,29 @@ from .metrics import harrell, ibs, km, step, uno
 from .models import RSF, Cox, DiscreteTimeGBM, NaiveGBM
 
 MODELS = {"cox": Cox, "dt_gbm": DiscreteTimeGBM, "naive_gbm": NaiveGBM}
+GRIDS = {"cox": [{"l2": v} for v in (1e-3, 1e-2, 1e-1, 1.0)],
+         "dt_gbm": [{"learning_rate": lr, "max_leaf_nodes": l} for lr in (0.03, 0.1) for l in (7, 15, 31)],
+         "rsf": [{"min_samples_leaf": l, "max_features": f} for l in (5, 15, 30) for f in ("sqrt", 0.5)]}
 
 
-def one_split(ds, seed, models=MODELS):
+def tuned(name, M, X, t, e, seed):
+    """Pick hyperparameters by Uno's C in 3-fold cross-validation inside the training part only."""
+    from sklearn.model_selection import StratifiedKFold
+    grid = GRIDS.get(name)
+    if not grid:
+        return M(), None
+    best, best_c = None, -1
+    for params in grid:
+        cs = []
+        for i, j in StratifiedKFold(3, shuffle=True, random_state=seed).split(X, e):
+            m = M(**params).fit(X.iloc[i], t[i], e[i])
+            cs.append(uno(t[j], e[j], m.risk(X.iloc[j]), t[i], e[i], np.quantile(t[i], 0.8)))
+        if np.mean(cs) > best_c:
+            best, best_c = params, float(np.mean(cs))
+    return M(**best), best
+
+
+def one_split(ds, seed, models=MODELS, tune=False):
     X, t, e = ds["X"], ds["time"], ds["event"]
     tr, te = train_test_split(np.arange(len(t)), test_size=0.3, random_state=seed, stratify=e)
     tau = np.quantile(t[tr], 0.8)
@@ -28,10 +48,14 @@ def one_split(ds, seed, models=MODELS):
     S_km = np.repeat(step(ku, ks, grid, left=False)[None, :], len(te), 0)
     out["kaplan_meier"] = {"ibs": ibs(t[te], e[te], S_km, grid, t[tr], e[tr])[0], "harrell": 0.5, "uno": 0.5}
     for name, M in models.items():
-        m = M().fit(X.iloc[tr], t[tr], e[tr])
+        if tune:
+            m, chosen = tuned(name, M, X.iloc[tr].reset_index(drop=True), t[tr], e[tr], seed)
+        else:
+            m, chosen = M(), None
+        m = m.fit(X.iloc[tr], t[tr], e[tr])
         r = m.risk(X.iloc[te]); S = m.survival(X.iloc[te], grid)
         out[name] = {"harrell": harrell(t[te], e[te], r), "uno": uno(t[te], e[te], r, t[tr], e[tr], tau),
-                     "ibs": ibs(t[te], e[te], S, grid, t[tr], e[tr])[0]}
+                     "ibs": ibs(t[te], e[te], S, grid, t[tr], e[tr])[0], "params": chosen}
     return out
 
 
@@ -59,19 +83,22 @@ def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument("--data", default="data"); ap.add_argument("--out", default="results")
     ap.add_argument("--repeats", type=int, default=10)
     ap.add_argument("--with-rsf", action="store_true", help="add a random survival forest (needs scikit-survival)")
+    ap.add_argument("--tune", action="store_true", help="choose hyperparameters by inner 3-fold cross-validation")
     a = ap.parse_args(argv); res = {}
     if a.with_rsf:
         MODELS["rsf"] = RSF
     for name in D.SPEC:
         ds = D.load(name, a.data)
         info = {"n": int(len(ds["time"])), "events": int(ds["event"].sum()), "features": int(ds["X"].shape[1])}
-        res[name] = {"data": info, **summarise([one_split(ds, s) for s in range(a.repeats)])}
+        splits = [one_split(ds, s, tune=a.tune) for s in range(a.repeats)]
+        res[name] = {"data": info, **summarise(splits),
+                     "chosen_params": {m: [s[m].get("params") for s in splits] for m in splits[0] if "params" in splits[0][m]}}
         print(name, json.dumps(info), {k: round(v["uno"]["mean"], 3) for k, v in res[name].items() if "uno" in v},
               {k: round(v["ibs"]["mean"], 4) for k, v in res[name].items() if "ibs" in v}, flush=True)
     leak = D.load("flchain", a.data, with_leak=True)
     res["flchain_with_leak"] = summarise([one_split(leak, s, {"cox": Cox, "dt_gbm": DiscreteTimeGBM}) for s in range(3)])
     print("leak", {k: round(v["uno"]["mean"], 3) for k, v in res["flchain_with_leak"].items() if "uno" in v}, flush=True)
-    Path(a.out).mkdir(exist_ok=True); Path(a.out, "summary_rsf.json" if a.with_rsf else "summary.json").write_text(json.dumps(res, indent=1))
+    Path(a.out).mkdir(exist_ok=True); Path(a.out, ("summary_tuned.json" if a.tune else "summary_rsf.json" if a.with_rsf else "summary.json")).write_text(json.dumps(res, indent=1))
 
 
 if __name__ == "__main__":
