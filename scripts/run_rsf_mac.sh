@@ -4,6 +4,6 @@
 set -e
 cd "$(dirname "$0")/.."
 python3 -m pip install --user -q numpy pandas scipy scikit-learn scikit-survival pytest
-python3 -m pytest -q tests
+PYTHONPATH=src python3 -m pytest -q tests
 PYTHONPATH=src python3 -m survbench.run --repeats 20 --with-rsf
 git add results/summary_rsf.json && git commit -qm "Results: random survival forest, 20 splits" && git push -q && echo done
