@@ -1,0 +1,382 @@
+{
+ "nhanes": {
+  "data": {
+   "n": 27964,
+   "events": 5732,
+   "features": 15
+  },
+  "kaplan_meier": {
+   "harrell": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "uno": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "ibs": {
+    "mean": 0.08333972445857511,
+    "lo": 0.0811935101516922,
+    "hi": 0.08579484693188856
+   }
+  },
+  "cox": {
+   "harrell": {
+    "mean": 0.8609160382914782,
+    "lo": 0.8541458171029419,
+    "hi": 0.8650888527600006
+   },
+   "uno": {
+    "mean": 0.8571454699077531,
+    "lo": 0.8509906704149424,
+    "hi": 0.8616927733311555
+   },
+   "ibs": {
+    "mean": 0.058747345614345345,
+    "lo": 0.05779652545700797,
+    "hi": 0.0602902010914786
+   }
+  },
+  "dt_gbm": {
+   "harrell": {
+    "mean": 0.8638131017622594,
+    "lo": 0.8576001786167667,
+    "hi": 0.8675649924866934
+   },
+   "uno": {
+    "mean": 0.8592858081086259,
+    "lo": 0.8536771441051542,
+    "hi": 0.8645927635683466
+   },
+   "ibs": {
+    "mean": 0.05795754594767035,
+    "lo": 0.057066812673715675,
+    "hi": 0.059385800818506584
+   }
+  },
+  "naive_gbm": {
+   "harrell": {
+    "mean": 0.8625729684256997,
+    "lo": 0.8564537326018896,
+    "hi": 0.8670169130653665
+   },
+   "uno": {
+    "mean": 0.8576379336379301,
+    "lo": 0.8519611354574291,
+    "hi": 0.8632963623724209
+   },
+   "ibs": {
+    "mean": 0.09264941569465164,
+    "lo": 0.09019696351299332,
+    "hi": 0.09423333824294225
+   }
+  },
+  "deepsurv": {
+   "harrell": {
+    "mean": 0.8659991503417652,
+    "lo": 0.8592719965913591,
+    "hi": 0.8699571656590118
+   },
+   "uno": {
+    "mean": 0.8611443231720891,
+    "lo": 0.8542056963771391,
+    "hi": 0.8659050109585339
+   },
+   "ibs": {
+    "mean": 0.05796735513874135,
+    "lo": 0.05708391641920584,
+    "hi": 0.05909466580983042
+   }
+  },
+  "deepsurv_minus_cox": {
+   "uno_mean": 0.003998853264335989,
+   "uno_min": 0.0022905883913071357,
+   "uno_max": 0.005738004645213568,
+   "splits_better_uno": 20,
+   "ibs_mean": -0.0007799904756039977,
+   "splits_better_ibs": 20,
+   "n_splits": 20
+  },
+  "dt_gbm_minus_cox": {
+   "uno_mean": 0.00214033820087286,
+   "uno_min": -0.0009082611773885141,
+   "uno_max": 0.003861254228640032,
+   "splits_gbm_better_uno": 18,
+   "ibs_mean": -0.0007897996666749993,
+   "splits_gbm_better_ibs": 20,
+   "n_splits": 20
+  },
+  "chosen_params": {
+   "cox": [
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    }
+   ],
+   "dt_gbm": [
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    }
+   ],
+   "naive_gbm": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "deepsurv": [
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 32,
+     "dropout": 0.4,
+     "lr": 0.01
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 32,
+     "dropout": 0.1,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 32,
+     "dropout": 0.4,
+     "lr": 0.01
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 32,
+     "dropout": 0.1,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    },
+    {
+     "hidden": 128,
+     "dropout": 0.4,
+     "lr": 0.001
+    }
+   ]
+  }
+ }
+}

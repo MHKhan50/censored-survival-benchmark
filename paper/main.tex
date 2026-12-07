@@ -32,14 +32,14 @@
 \begin{abstract}
 \noindent
 Claims that machine learning beats Cox regression for survival prediction are often made on one cohort, one split
-and one metric. We compared Cox regression with a discrete-time gradient-boosting model and a random survival
-forest on five public censored cohorts, from 500 to 27,964 people and from 96 to 5,732 events, over 20 repeated
+and one metric. We compared Cox regression with a discrete-time gradient-boosting model, a random survival
+forest and a neural Cox model (DeepSurv) on five public censored cohorts, from 500 to 27,964 people and from 96 to 5,732 events, over 20 repeated
 70/30 splits, with every model's hyperparameters tuned by cross-validation inside each training split. We scored
 discrimination with Uno's censoring-adjusted C and calibration-sensitive accuracy with the integrated Brier score.
 No model family won everywhere. The forest beat Cox on breast-cancer recurrence (GBSG2; +0.019 in Uno's C, better in
-17 of 20 splits). Boosting edged ahead on the two largest cohorts, but by at most 0.004: flchain (20 of 20 splits)
-and NHANES 1999--2010 with mortality follow-up (+0.002, 18 of 20). Cox was as good or better on myocardial-infarction
-mortality (WHAS500) and on an HIV trial with 96 events (ACTG 320). Single splits could tell either story: on ACTG 320
+17 of 20 splits). Boosting and DeepSurv edged ahead on the two largest cohorts, but by at most 0.005: on NHANES
+1999--2010 with mortality follow-up DeepSurv gained 0.004 in all 20 splits and boosting 0.002 in 18. Cox was as good or better on myocardial-infarction
+mortality (WHAS500) and on an HIV trial with 96 events (ACTG 320), where DeepSurv lost 0.013 and 0.027. Single splits could tell either story: on ACTG 320
 the boosted model's difference from Cox ranged from $-0.100$ to $+0.039$. Two evaluation mistakes changed the
 picture more than the choice of model. A classifier that ignored censoring ranked people almost as well as Cox but
 gave survival estimates worse than Kaplan--Meier on every cohort. One leaked post-outcome variable raised Uno's C from
@@ -84,7 +84,9 @@ sex, race/ethnicity and nine routine blood measures.
 \emph{Cox} regression with Breslow ties and an L2 penalty is implemented directly in NumPy and SciPy. A test confirms
 that it recovers a known coefficient. The \emph{discrete-time GBM} expands each person into person-period rows over
 ten intervals of event time and fits gradient-boosted trees to the hazard in each interval \citep{tutz2016modeling}.
-The \emph{random survival forest} uses scikit-survival (300 trees). The \emph{naive GBM} is a classifier of ``event
+The \emph{random survival forest} uses scikit-survival (300 trees). \emph{DeepSurv} \citep{katzman2018deepsurv} is a two-layer neural network trained with the Cox partial
+likelihood (full-batch Adam, 300 epochs, weight decay), with survival from the Breslow baseline hazard of its risk
+score. The \emph{naive GBM} is a classifier of ``event
 observed'' that ignores follow-up time and treats censored people as survivors: a common mistake, included on purpose.
 \emph{Kaplan--Meier} without covariates is the floor. Median imputation with missingness indicators and scaling are
 fitted on the training part only.
@@ -92,7 +94,8 @@ fitted on the training part only.
 \paragraph{Tuning.}
 In the tuned analysis every model's hyperparameters are chosen by three-fold cross-validation on Uno's C inside each
 training split. The grids cover the Cox penalty (0.001 to 1), the GBM learning rate and number of leaves, and the
-forest's minimum leaf size and features per split. Results with default settings are also reported.
+forest's minimum leaf size and features per split, and DeepSurv's width (32 or 128), dropout (0.1 or 0.4) and
+learning rate. Results with default settings are also reported.
 
 \paragraph{Evaluation.}
 Each cohort is split 70/30 at random, stratified by event, 20 times. On the test part we compute Harrell's C
@@ -110,35 +113,38 @@ like in these metrics \citep{kaufman2012leakage}.
 
 \begin{table}[t]
 \centering\small
-\caption{Tuned models: Uno's C / integrated Brier score, mean over 20 splits, and Kaplan--Meier IBS.}
+\caption{Tuned models: Uno's C / integrated Brier score, mean over 20 splits, and Kaplan--Meier IBS. GBM:
+discrete-time gradient boosting; RSF: random survival forest.}
 \label{tab:main}
-\begin{tabular}{lrrcccc}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrccccc}
 \toprule
-Cohort & People & Events & Cox & Discrete-time GBM & Random survival forest & KM (IBS) \\
+Cohort & People & Events & Cox & GBM & RSF & DeepSurv & KM (IBS) \\
 \midrule
-ACTG 320 & 1,151 & 96 & \textbf{0.734} / \textbf{0.039} & 0.710 / 0.041 & 0.717 / 0.040 & 0.041 \\
-WHAS500 & 500 & 215 & \textbf{0.765} / \textbf{0.145} & 0.756 / 0.152 & 0.763 / 0.150 & 0.187 \\
-GBSG2 & 686 & 299 & 0.657 / 0.158 & 0.655 / 0.157 & \textbf{0.675} / \textbf{0.152} & 0.173 \\
-flchain & 7,871 & 2,166 & 0.792 / 0.081 & \textbf{0.796} / 0.081 & 0.792 / 0.081 & 0.107 \\
-NHANES & 27,964 & 5,732 & 0.857 / 0.0587 & \textbf{0.859} / \textbf{0.0580} & 0.859 / 0.0580 & 0.083 \\
+ACTG 320 & 1,151 & 96 & \textbf{0.734} / \textbf{0.039} & 0.710 / 0.041 & 0.717 / 0.040 & 0.707 / 0.043 & 0.041 \\
+WHAS500 & 500 & 215 & \textbf{0.765} / \textbf{0.145} & 0.756 / 0.152 & 0.763 / 0.150 & 0.752 / 0.152 & 0.187 \\
+GBSG2 & 686 & 299 & 0.657 / 0.158 & 0.655 / 0.157 & \textbf{0.675} / \textbf{0.152} & 0.657 / 0.157 & 0.173 \\
+flchain & 7,871 & 2,166 & 0.792 / 0.081 & 0.796 / 0.081 & 0.792 / 0.081 & \textbf{0.797} / \textbf{0.080} & 0.107 \\
+NHANES & 27,964 & 5,732 & 0.857 / 0.0587 & 0.859 / 0.0580 & 0.859 / 0.0580 & \textbf{0.861} / 0.0580 & 0.083 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[t]
-\centering\small
+\centering\footnotesize
 \caption{Tuned model minus Cox in Uno's C: mean [smallest, largest] over 20 splits and the number of splits in which
 the model is better.}
 \label{tab:diff}
-\begin{tabular}{lcccc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
 \toprule
-Cohort & GBM $-$ Cox & Splits & RSF $-$ Cox & Splits \\
+Cohort & GBM $-$ Cox & Splits & RSF $-$ Cox & Splits & DeepSurv $-$ Cox & Splits \\
 \midrule
-ACTG 320 & $-0.024$ [$-0.100$, $+0.039$] & 3 & $-0.017$ [$-0.073$, $+0.055$] & 4 \\
-WHAS500 & $-0.008$ [$-0.040$, $+0.017$] & 7 & $-0.002$ [$-0.023$, $+0.018$] & 10 \\
-GBSG2 & $-0.001$ [$-0.056$, $+0.023$] & 9 & $+0.019$ [$-0.011$, $+0.062$] & 17 \\
-flchain & $+0.004$ [$+0.001$, $+0.007$] & 20 & $+0.000$ [$-0.005$, $+0.006$] & 12 \\
-NHANES & $+0.002$ [$-0.002$, $+0.004$] & 18 & $+0.001$ [$-0.001$, $+0.004$] & 15 \\
+ACTG 320 & $-0.024$ [$-0.100$, $+0.039$] & 3 & $-0.017$ [$-0.073$, $+0.055$] & 4 & $-0.027$ [$-0.113$, $+0.032$] & 5 \\
+WHAS500 & $-0.008$ [$-0.040$, $+0.017$] & 7 & $-0.002$ [$-0.023$, $+0.018$] & 10 & $-0.013$ [$-0.028$, $+0.011$] & 2 \\
+GBSG2 & $-0.001$ [$-0.056$, $+0.023$] & 9 & $+0.019$ [$-0.011$, $+0.062$] & 17 & $+0.001$ [$-0.027$, $+0.026$] & 11 \\
+flchain & $+0.004$ [$+0.001$, $+0.007$] & 20 & $+0.000$ [$-0.005$, $+0.006$] & 12 & $+0.005$ [$-0.002$, $+0.008$] & 19 \\
+NHANES & $+0.002$ [$-0.002$, $+0.004$] & 18 & $+0.001$ [$-0.001$, $+0.004$] & 15 & $+0.004$ [$+0.002$, $+0.006$] & 20 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -146,7 +152,8 @@ NHANES & $+0.002$ [$-0.002$, $+0.004$] & 18 & $+0.001$ [$-0.001$, $+0.004$] & 15
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.85\linewidth]{fig_differences.pdf}
-\caption{Tuned model minus Cox in Uno's C on each cohort (number of events in brackets). On the small cohorts the
+\caption{Tuned model minus Cox in Uno's C on each cohort (number of events in brackets); blue: GBM, yellow: random
+survival forest, red: DeepSurv. On the small cohorts the
 range over splits is wide enough for either model to ``win'' a single split; on the large cohorts the machine-learning
 models are consistently, but only marginally, ahead.}
 \label{fig:diff}
@@ -158,14 +165,17 @@ Tables~\ref{tab:main} and \ref{tab:diff} and Figure~\ref{fig:diff} give the tune
 beat Cox on GBSG2 by 0.019 in Uno's C (17 of 20 splits) and improved the IBS in 19 of 20 splits. The boosted model
 edged ahead on flchain in all 20 splits, but by only 0.004. On WHAS500 the three models were within 0.01. On ACTG 320,
 the cohort with fewest events, Cox was best on both metrics and the boosted model beat it in only 3 of 20 splits.
+DeepSurv followed the same pattern as the trees, more sharply. It was the best model on flchain (+0.005, 19 of 20
+splits) and NHANES (+0.004, 20 of 20), level with Cox on GBSG2 (11 of 20), and the worst on WHAS500 ($-0.013$, 2 of
+20) and ACTG 320 ($-0.027$, 5 of 20). Tuning mostly chose the narrow network with strong dropout on the small cohorts.
 Tuning mostly selected strong regularisation: the strongest Cox penalty in most splits on the small cohorts and shallow
 trees for the GBM. Without tuning the conclusions were the same; the largest change was that the boosted model fell
 further behind on GBSG2 ($-0.020$, better in 3 of 20 splits).
 
 \subsection{With 28,000 people, consistent but tiny gains}
 
-On NHANES the boosted model beat Cox in 18 of 20 splits and the forest in 15, and both improved the IBS in all 20.
-The gains were 0.002 and 0.0015 in Uno's C, a fifth of a point. Defaults and tuning gave the same result; Cox chose the largest penalty in the grid in every split, which is
+On NHANES DeepSurv beat Cox in all 20 splits, the boosted model in 18 and the forest in 15, and all three improved
+the IBS in all 20. The gains were 0.004, 0.002 and 0.0015 in Uno's C: under half a point. Defaults and tuning gave the same result; Cox chose the largest penalty in the grid in every split, which is
 negligible at this sample size. More data made the machine-learning advantage reliable; it did not make it
 large. With age, sex and routine blood measures, a linear Cox model captures nearly all the available signal.
 
@@ -204,15 +214,16 @@ celebration.
 
 \section{Limitations}
 
-Five cohorts and three model families are a small sample of the field; neural survival models are not included. The
+Five cohorts and four model families are a small sample of the field; DeepSurv is the only neural model, and
+newer architectures (discrete-time neural models, transformers) are not included. The
 hyperparameter grids are small (four to six settings per model). The discrete-time model reads survival at the start
 of each interval, which slightly overstates survival. Models are compared within cohorts, not validated across them.
 NHANES uses a complete-case sample, and its survey design is not used in this comparison.
 
 \section{Conclusion}
 
-Across five censored cohorts, tuned random survival forests and gradient boosting sometimes beat Cox regression,
-sometimes tie it and sometimes lose. Even on 28,000 people the best margin was a fifth of a point of C. The choice of
+Across five censored cohorts, tuned random survival forests, gradient boosting and DeepSurv sometimes beat Cox
+regression, sometimes tie it and sometimes lose. Even on 28,000 people the best margin was under half a point of C. The choice of
 cohort, the number of splits reported and the evaluation metric changed the conclusion more than the choice of model
 did.
 

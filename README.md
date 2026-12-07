@@ -110,6 +110,22 @@ The table below gives each model's difference from Cox, tuned, over 20 splits:
 With default settings the picture is the same: the GBM gains +0.0022 (better in 18 of 20 splits) and the forest
 gains +0.0013 (15 of 20). Tuning changes almost nothing at this size. Cox chose the largest penalty in the grid (1.0) in every split, which is negligible with 28,000 people.
 
+### A neural model: DeepSurv
+DeepSurv (Katzman et al., 2018) is a two-layer network trained with the Cox partial likelihood. Its width, dropout
+and learning rate are tuned inside each split like the other models (`--with-deepsurv`;
+`notebooks/deepsurv_tuned_cpu.ipynb`; `results/kaggle-deepsurv/`). Tuned, 20 splits:
+
+| Cohort | Cox | DeepSurv | DeepSurv − Cox [smallest, largest] | Splits better |
+|---|---|---|---|---|
+| ACTG 320 | **0.734** | 0.707 | −0.027 [−0.113, +0.032] | 5 of 20 |
+| WHAS500 | **0.765** | 0.752 | −0.013 [−0.028, +0.011] | 2 of 20 |
+| GBSG2 | 0.657 | 0.657 | +0.001 [−0.027, +0.026] | 11 of 20 |
+| flchain | 0.792 | **0.797** | +0.005 [−0.002, +0.008] | 19 of 20 |
+| NHANES | 0.857 | **0.861** | +0.004 [+0.002, +0.006] | 20 of 20 |
+
+The neural model follows the trees, more sharply. It is the best model on the two large cohorts, but by under half a
+point of C. It is level on GBSG2 and the worst on the two smallest cohorts.
+
 **What the numbers say**
 1. **Which model, and which cohort, matter more than "ML or not", and tuning does not change that.** With every model
    tuned inside each split, the forest still beats Cox on GBSG2 (+0.019, 17 of 20 splits), the boosted model now edges
