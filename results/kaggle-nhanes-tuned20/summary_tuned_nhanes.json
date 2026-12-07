@@ -1,0 +1,362 @@
+{
+ "nhanes": {
+  "data": {
+   "n": 27964,
+   "events": 5732,
+   "features": 15
+  },
+  "kaplan_meier": {
+   "harrell": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "uno": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "ibs": {
+    "mean": 0.08333972445857511,
+    "lo": 0.0811935101516922,
+    "hi": 0.08579484693188856
+   }
+  },
+  "cox": {
+   "harrell": {
+    "mean": 0.8609160382914782,
+    "lo": 0.8541458171029419,
+    "hi": 0.8650888527600006
+   },
+   "uno": {
+    "mean": 0.8571454699077531,
+    "lo": 0.8509906704149424,
+    "hi": 0.8616927733311555
+   },
+   "ibs": {
+    "mean": 0.058747345614345345,
+    "lo": 0.05779652545700797,
+    "hi": 0.0602902010914786
+   }
+  },
+  "dt_gbm": {
+   "harrell": {
+    "mean": 0.8638058961760506,
+    "lo": 0.857551775595352,
+    "hi": 0.8676959624790254
+   },
+   "uno": {
+    "mean": 0.859203737441929,
+    "lo": 0.8534080722663614,
+    "hi": 0.8644298166621625
+   },
+   "ibs": {
+    "mean": 0.05796035689129079,
+    "lo": 0.05706216844962394,
+    "hi": 0.059380413664995066
+   }
+  },
+  "naive_gbm": {
+   "harrell": {
+    "mean": 0.8623720235217801,
+    "lo": 0.8560347464751903,
+    "hi": 0.8668407851530336
+   },
+   "uno": {
+    "mean": 0.8574866172118215,
+    "lo": 0.8518630809911981,
+    "hi": 0.8632259648523712
+   },
+   "ibs": {
+    "mean": 0.09281445381031636,
+    "lo": 0.09029631765633826,
+    "hi": 0.09467077350105593
+   }
+  },
+  "rsf": {
+   "harrell": {
+    "mean": 0.8633307564254847,
+    "lo": 0.8577561879207414,
+    "hi": 0.867653888782078
+   },
+   "uno": {
+    "mean": 0.8586439257760612,
+    "lo": 0.8522199201694324,
+    "hi": 0.8636334307667546
+   },
+   "ibs": {
+    "mean": 0.05796034833560598,
+    "lo": 0.05699626204243376,
+    "hi": 0.05947093378058416
+   }
+  },
+  "rsf_minus_cox": {
+   "uno_mean": 0.0014984558683081074,
+   "uno_min": -0.0010982255783228423,
+   "uno_max": 0.004066091577966446,
+   "splits_rsf_better_uno": 15,
+   "ibs_mean": -0.0007869972787393567,
+   "splits_rsf_better_ibs": 20,
+   "n_splits": 20
+  },
+  "dt_gbm_minus_cox": {
+   "uno_mean": 0.0020582675341759117,
+   "uno_min": -0.0016070303226338734,
+   "uno_max": 0.004110417202390471,
+   "splits_gbm_better_uno": 18,
+   "ibs_mean": -0.0007869887230545537,
+   "splits_gbm_better_ibs": 20,
+   "n_splits": 20
+  },
+  "chosen_params": {
+   "cox": [
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    },
+    {
+     "l2": 1.0
+    }
+   ],
+   "dt_gbm": [
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 31
+    }
+   ],
+   "naive_gbm": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "rsf": [
+    {
+     "min_samples_leaf": 5,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 5,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    }
+   ]
+  }
+ }
+}

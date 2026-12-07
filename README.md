@@ -88,25 +88,27 @@ Leakage check on flchain: adding one post-outcome variable (whether a cause of d
 0.79 to **0.93** for both models.
 
 ### The large cohort: NHANES 1999-2010 with mortality follow-up
-These results come from the Kaggle CPU notebook `notebooks/nhanes_survival_cpu.ipynb`, stored in `results/kaggle-nhanes/`.
+Results come from the Kaggle CPU notebooks `notebooks/nhanes_survival_cpu.ipynb` and `nhanes_tuned_20splits_cpu.ipynb`.
+They are in `results/kaggle-nhanes/` and `results/kaggle-nhanes-tuned20/`. Every number below is over the same 20
+splits.
 
-| Model | Uno's C, defaults (20 splits) | Uno's C, tuned (5 splits) | IBS, tuned (lower is better) |
+| Model | Uno's C, defaults | Uno's C, tuned | IBS, tuned (lower is better) |
 |---|---|---|---|
-| Kaplan-Meier | 0.500 | 0.500 | 0.0828 |
-| Cox | 0.857 | 0.857 | 0.0583 |
-| Discrete-time GBM | 0.859 | 0.860 | **0.0574** |
-| Random survival forest | 0.858 | 0.859 | **0.0574** |
-| Naive GBM (censoring ignored) | 0.857 | 0.858 | 0.0929 |
+| Kaplan-Meier | 0.500 | 0.500 | 0.0833 |
+| Cox | 0.857 | 0.857 | 0.0587 |
+| Discrete-time GBM | 0.859 | 0.859 | **0.0580** |
+| Random survival forest | 0.858 | 0.859 | **0.0580** |
+| Naive GBM (censoring ignored) | 0.857 | 0.857 | 0.0928 |
 
-Difference from Cox, defaults, 20 splits:
+The table below gives each model's difference from Cox, tuned, over 20 splits:
 
 | Model | Uno's C [smallest, largest] | Splits better on Uno's C | IBS | Splits better on IBS |
 |---|---|---|---|---|
-| Discrete-time GBM | +0.0022 [−0.0003, +0.0041] | 18 of 20 | −0.0008 | 20 of 20 |
-| Random survival forest | +0.0013 [−0.0022, +0.0045] | 15 of 20 | −0.0005 | 20 of 20 |
+| Discrete-time GBM | +0.0021 [−0.0016, +0.0041] | 18 of 20 | −0.0008 | 20 of 20 |
+| Random survival forest | +0.0015 [−0.0011, +0.0041] | 15 of 20 | −0.0008 | 20 of 20 |
 
-With tuning, the gains are +0.0021 for the GBM (4 of 5 splits) and +0.0016 for the forest (3 of 5). Both improve the
-IBS in all 5 splits.
+With default settings the picture is the same: the GBM gains +0.0022 (better in 18 of 20 splits) and the forest
+gains +0.0013 (15 of 20). Tuning changes almost nothing at this size. Cox keeps its lightest penalty in every split.
 
 **What the numbers say**
 1. **Which model, and which cohort, matter more than "ML or not", and tuning does not change that.** With every model
@@ -127,7 +129,7 @@ IBS in all 5 splits.
 5. **A single leaked variable looks like a breakthrough.** A jump from 0.79 to 0.93 is what leakage looks like; any
    survival result far above the field should be checked for post-outcome information first.
 
-**Limits.** Five cohorts (NHANES tuned on 5 splits only, because tuning the forest at this size is slow), three model families, hyperparameter grids are small (four to six settings per model); the discrete-time
+**Limits.** Five cohorts, three model families, hyperparameter grids are small (four to six settings per model); the discrete-time
 survival function is read at the start of each interval, which slightly overstates survival; no external validation
 across cohorts.
 
