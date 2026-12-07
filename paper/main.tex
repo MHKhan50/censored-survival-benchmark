@@ -1,0 +1,230 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{courier}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Which Model, Which Cohort: Cox Regression against Machine-Learning Survival Models on Five Censored Cohorts},pdfauthor={Muzammal Hussain}}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+
+\title{\textbf{Which Model, Which Cohort:\\Cox Regression against Machine-Learning Survival Models\\on Five Censored Cohorts}}
+\author{Muzammal Hussain\\
+\small Independent researcher, Glasgow, United Kingdom\\
+\small \href{mailto:muzammal@masmatixinnovations.co.uk}{muzammal@masmatixinnovations.co.uk}\\
+\small ORCID: \href{https://orcid.org/0009-0001-2570-5686}{0009-0001-2570-5686}}
+\date{\small December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Claims that machine learning beats Cox regression for survival prediction are often made on one cohort, one split
+and one metric. We compared Cox regression with a discrete-time gradient-boosting model and a random survival
+forest on five public censored cohorts, from 500 to 27,964 people and from 96 to 5,732 events, over 20 repeated
+70/30 splits, with every model's hyperparameters tuned by cross-validation inside each training split. We scored
+discrimination with Uno's censoring-adjusted C and calibration-sensitive accuracy with the integrated Brier score.
+No model family won everywhere. The forest beat Cox on breast-cancer recurrence (GBSG2; +0.019 in Uno's C, better in
+17 of 20 splits). Boosting edged ahead on the two largest cohorts, but by at most 0.004: flchain (20 of 20 splits)
+and NHANES 1999--2010 with mortality follow-up (+0.002, 18 of 20). Cox was as good or better on myocardial-infarction
+mortality (WHAS500) and on an HIV trial with 96 events (ACTG 320). Single splits could tell either story: on ACTG 320
+the boosted model's difference from Cox ranged from $-0.100$ to $+0.039$. Two evaluation mistakes changed the
+picture more than the choice of model. A classifier that ignored censoring ranked people almost as well as Cox but
+gave survival estimates worse than Kaplan--Meier on every cohort. One leaked post-outcome variable raised Uno's C from
+0.79 to 0.93. Survival-model comparisons should name the cohort, report repeated splits, tune every model, and pair
+the C-index with a calibration-sensitive score. Code and results are public.
+\end{abstract}
+
+\section{Introduction}
+
+The Cox proportional-hazards model \citep{cox1972regression} remains the default for time-to-event prediction in
+medicine. Tree ensembles and neural networks adapted to censored data, such as random survival forests
+\citep{ishwaran2008random}, boosted discrete-time hazards \citep{tutz2016modeling} and neural Cox extensions
+\citep{kvamme2019time}, are regularly reported to outperform it. For binary clinical prediction, a systematic review
+found no average benefit of machine learning over logistic regression once comparisons were made fairly
+\citep{christodoulou2019systematic}. Survival prediction adds a complication: censoring. People still alive at the end
+of follow-up must neither be counted as survivors nor dropped, and the evaluation metrics must account for them
+\citep{uno2011cstatistics,graf1999assessment}.
+
+This paper asks a deliberately plain question on several real cohorts at once. Under one protocol with repeated
+splits and tuning for every model, does a machine-learning survival model beat Cox? And which evaluation mistakes
+change the answer? We do not propose a new model. The contribution is a careful comparison and a demonstration of how
+single-split reporting, censoring-blind classifiers and leakage can each produce a misleading conclusion.
+
+\section{Data}
+
+Four cohorts are distributed with scikit-survival \citep{polsterl2020scikit}. \emph{flchain}
+\citep{dispenzieri2012use} follows 7,871 Mayo Clinic residents aged 50 and over for death (2,166 events, 6
+features). \emph{GBSG2} \citep{schumacher1994randomized} records recurrence-free survival for 686 women with breast
+cancer (299 events, 9 features). \emph{WHAS500} and \emph{ACTG 320} \citep{hosmer2008applied} follow 500 patients after
+myocardial infarction for death (215 events, 14 features) and 1,151 people with HIV for an AIDS-defining event or
+death (96 events, 16 features). Columns known only after the outcome or duplicating it were removed: in flchain the
+cause of death, sample year and FLC group; in ACTG 320 the death-only time and status and a duplicate treatment code.
+Three flchain records with zero follow-up were dropped.
+
+The fifth cohort is NHANES 1999--2010 linked to the NCHS public-use mortality file with follow-up to 2019
+\citep{nchs2022lmf}. It covers 27,964 adults aged 20--84 with complete data and 5,732 deaths. The 15 features are age,
+sex, race/ethnicity and nine routine blood measures.
+
+\section{Methods}
+
+\paragraph{Models.}
+\emph{Cox} regression with Breslow ties and an L2 penalty is implemented directly in NumPy and SciPy. A test confirms
+that it recovers a known coefficient. The \emph{discrete-time GBM} expands each person into person-period rows over
+ten intervals of event time and fits gradient-boosted trees to the hazard in each interval \citep{tutz2016modeling}.
+The \emph{random survival forest} uses scikit-survival (300 trees). The \emph{naive GBM} is a classifier of ``event
+observed'' that ignores follow-up time and treats censored people as survivors: a common mistake, included on purpose.
+\emph{Kaplan--Meier} without covariates is the floor. Median imputation with missingness indicators and scaling are
+fitted on the training part only.
+
+\paragraph{Tuning.}
+In the tuned analysis every model's hyperparameters are chosen by three-fold cross-validation on Uno's C inside each
+training split. The grids cover the Cox penalty (0.001 to 1), the GBM learning rate and number of leaves, and the
+forest's minimum leaf size and features per split. Results with default settings are also reported.
+
+\paragraph{Evaluation.}
+Each cohort is split 70/30 at random, stratified by event, 20 times. On the test part we compute Harrell's C
+\citep{harrell1982evaluating}; Uno's C \citep{uno2011cstatistics}, truncated at the 80th percentile of training times;
+and the integrated Brier score (IBS) with inverse-probability-of-censoring weights \citep{graf1999assessment}, over ten
+times between the 10th and 80th percentiles of training event times. The censoring distribution is estimated on the
+training part. For each cohort we report means, the smallest and largest difference from Cox over the 20 splits, and
+the number of splits in which a model beats Cox.
+
+\paragraph{Leakage check.}
+On flchain we add back one post-outcome variable, whether a cause of death is recorded, to show what leakage looks
+like in these metrics \citep{kaufman2012leakage}.
+
+\section{Results}
+
+\begin{table}[t]
+\centering\small
+\caption{Tuned models: Uno's C / integrated Brier score, mean over 20 splits, and Kaplan--Meier IBS.}
+\label{tab:main}
+\begin{tabular}{lrrcccc}
+\toprule
+Cohort & People & Events & Cox & Discrete-time GBM & Random survival forest & KM (IBS) \\
+\midrule
+ACTG 320 & 1,151 & 96 & \textbf{0.734} / \textbf{0.039} & 0.710 / 0.041 & 0.717 / 0.040 & 0.041 \\
+WHAS500 & 500 & 215 & \textbf{0.765} / \textbf{0.145} & 0.756 / 0.152 & 0.763 / 0.150 & 0.187 \\
+GBSG2 & 686 & 299 & 0.657 / 0.158 & 0.655 / 0.157 & \textbf{0.675} / \textbf{0.152} & 0.173 \\
+flchain & 7,871 & 2,166 & 0.792 / 0.081 & \textbf{0.796} / 0.081 & 0.792 / 0.081 & 0.107 \\
+NHANES & 27,964 & 5,732 & 0.857 / 0.0587 & \textbf{0.859} / \textbf{0.0580} & 0.859 / 0.0580 & 0.083 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Tuned model minus Cox in Uno's C: mean [smallest, largest] over 20 splits and the number of splits in which
+the model is better.}
+\label{tab:diff}
+\begin{tabular}{lcccc}
+\toprule
+Cohort & GBM $-$ Cox & Splits & RSF $-$ Cox & Splits \\
+\midrule
+ACTG 320 & $-0.024$ [$-0.100$, $+0.039$] & 3 & $-0.017$ [$-0.073$, $+0.055$] & 4 \\
+WHAS500 & $-0.008$ [$-0.040$, $+0.017$] & 7 & $-0.002$ [$-0.023$, $+0.018$] & 10 \\
+GBSG2 & $-0.001$ [$-0.056$, $+0.023$] & 9 & $+0.019$ [$-0.011$, $+0.062$] & 17 \\
+flchain & $+0.004$ [$+0.001$, $+0.007$] & 20 & $+0.000$ [$-0.005$, $+0.006$] & 12 \\
+NHANES & $+0.002$ [$-0.002$, $+0.004$] & 18 & $+0.001$ [$-0.001$, $+0.004$] & 15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{fig_differences.pdf}
+\caption{Tuned model minus Cox in Uno's C on each cohort (number of events in brackets). On the small cohorts the
+range over splits is wide enough for either model to ``win'' a single split; on the large cohorts the machine-learning
+models are consistently, but only marginally, ahead.}
+\label{fig:diff}
+\end{figure}
+
+\subsection{No family wins everywhere}
+
+Tables~\ref{tab:main} and \ref{tab:diff} and Figure~\ref{fig:diff} give the tuned comparison. The random survival forest
+beat Cox on GBSG2 by 0.019 in Uno's C (17 of 20 splits) and improved the IBS in 19 of 20 splits. The boosted model
+edged ahead on flchain in all 20 splits, but by only 0.004. On WHAS500 the three models were within 0.01. On ACTG 320,
+the cohort with fewest events, Cox was best on both metrics and the boosted model beat it in only 3 of 20 splits.
+Tuning mostly selected strong regularisation: the strongest Cox penalty in most splits on the small cohorts and shallow
+trees for the GBM. Without tuning the conclusions were the same; the largest change was that the boosted model fell
+further behind on GBSG2 ($-0.020$, better in 3 of 20 splits).
+
+\subsection{With 28,000 people, consistent but tiny gains}
+
+On NHANES the boosted model beat Cox in 18 of 20 splits and the forest in 15, and both improved the IBS in all 20.
+The gains were 0.002 and 0.0015 in Uno's C, a fifth of a point. Defaults and tuning gave the same result, and Cox kept
+its lightest penalty in every split. More data made the machine-learning advantage reliable; it did not make it
+large. With age, sex and routine blood measures, a linear Cox model captures nearly all the available signal.
+
+\subsection{Single splits can tell either story}
+
+The spread over splits was largest where events were fewest. On ACTG 320 the boosted model's difference from Cox
+ranged from $-0.100$ to $+0.039$; on GBSG2 from $-0.056$ to $+0.023$. A study that reports one split of either cohort
+could honestly claim either model is better.
+
+\subsection{The C-index does not see censoring mistakes}
+
+The naive classifier, which treats censored people as survivors, ranked people nearly as well as Cox: Uno's C 0.792
+against 0.792 on flchain and 0.857 against 0.857 on NHANES. Its survival estimates, however, were worse than having no
+covariates at all on every cohort: IBS 0.127 against 0.107 for Kaplan--Meier on flchain, 0.245 against 0.173 on GBSG2,
+0.218 against 0.187 on WHAS500, 0.054 against 0.041 on ACTG 320 and 0.093 against 0.083 on NHANES. Discrimination alone
+cannot detect this error.
+
+\subsection{What leakage looks like}
+
+Adding a single post-outcome variable to flchain, whether a cause of death is recorded, raised Uno's C from 0.79 to
+0.93 for both Cox and the boosted model. A result that far above the field should be checked for post-outcome
+information first.
+
+\section{Discussion}
+
+The answer to ``does machine learning beat Cox?'' on these data is ``it depends on the cohort, and the margin is
+usually small''. A flexible model helped most on GBSG2, a cohort whose covariates (tumour grade, hormone receptors,
+nodes) plausibly interact. It helped least where events were few. On the large cohorts its advantage was consistent
+but practically negligible. This fits the conclusion for binary outcomes that, compared fairly, machine learning rarely
+beats a well-specified regression by much \citep{christodoulou2019systematic}.
+
+Three practices follow. Report repeated splits and the number of splits each model wins, not one split. Tune every
+model, including the baseline. Pair the C-index with a calibration-sensitive score such as the IBS, because a model can
+rank well while its survival curves are wrong. A large jump in C should prompt a check for leakage before
+celebration.
+
+\section{Limitations}
+
+Five cohorts and three model families are a small sample of the field; neural survival models are not included. The
+hyperparameter grids are small (four to six settings per model). The discrete-time model reads survival at the start
+of each interval, which slightly overstates survival. Models are compared within cohorts, not validated across them.
+NHANES uses a complete-case sample, and its survey design is not used in this comparison.
+
+\section{Conclusion}
+
+Across five censored cohorts, tuned random survival forests and gradient boosting sometimes beat Cox regression,
+sometimes tie it and sometimes lose. Even on 28,000 people the best margin was a fifth of a point of C. The choice of
+cohort, the number of splits reported and the evaluation metric changed the conclusion more than the choice of model
+did.
+
+\section*{Data and code availability}
+
+Code, tests and every result table are at \url{https://github.com/MHKhan50/cox-vs-ml-survival-evaluation}. The four
+small cohorts are downloaded from the scikit-survival repository and NHANES from CDC/NCHS; no data are redistributed.
+
+\section*{Competing interests}
+None.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
