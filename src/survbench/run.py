@@ -14,12 +14,13 @@ from sklearn.model_selection import train_test_split
 from . import data as D
 from . import nhanes as N
 from .metrics import harrell, ibs, km, step, uno
-from .models import RSF, Cox, DiscreteTimeGBM, NaiveGBM
+from .models import RSF, Cox, DeepSurv, DiscreteTimeGBM, NaiveGBM
 
 MODELS = {"cox": Cox, "dt_gbm": DiscreteTimeGBM, "naive_gbm": NaiveGBM}
 GRIDS = {"cox": [{"l2": v} for v in (1e-3, 1e-2, 1e-1, 1.0)],
          "dt_gbm": [{"learning_rate": lr, "max_leaf_nodes": l} for lr in (0.03, 0.1) for l in (7, 15, 31)],
-         "rsf": [{"min_samples_leaf": l, "max_features": f} for l in (5, 15, 30) for f in ("sqrt", 0.5)]}
+         "rsf": [{"min_samples_leaf": l, "max_features": f} for l in (5, 15, 30) for f in ("sqrt", 0.5)],
+         "deepsurv": [{"hidden": h, "dropout": d, "lr": lr} for h in (32, 128) for d in (0.1, 0.4) for lr in (1e-3, 1e-2)]}
 
 
 def tuned(name, M, X, t, e, seed):
@@ -66,6 +67,13 @@ def summarise(splits):
         res[n] = {k: {"mean": float(np.mean([s[n][k] for s in splits])),
                       "lo": float(np.quantile([s[n][k] for s in splits], .025)),
                       "hi": float(np.quantile([s[n][k] for s in splits], .975))} for k in ("harrell", "uno", "ibs")}
+    for other in ("deepsurv",):
+        if other in splits[0]:
+            dd = np.array([s[other]["uno"] - s["cox"]["uno"] for s in splits])
+            ddb = np.array([s[other]["ibs"] - s["cox"]["ibs"] for s in splits])
+            res[f"{other}_minus_cox"] = {"uno_mean": float(dd.mean()), "uno_min": float(dd.min()), "uno_max": float(dd.max()),
+                                         "splits_better_uno": int((dd > 0).sum()), "ibs_mean": float(ddb.mean()),
+                                         "splits_better_ibs": int((ddb < 0).sum()), "n_splits": len(splits)}
     if "rsf" in splits[0]:
         dr = np.array([s["rsf"]["uno"] - s["cox"]["uno"] for s in splits])
         dbr = np.array([s["rsf"]["ibs"] - s["cox"]["ibs"] for s in splits])
@@ -85,11 +93,14 @@ def main(argv=None):
     ap.add_argument("--repeats", type=int, default=10)
     ap.add_argument("--with-rsf", action="store_true", help="add a random survival forest (needs scikit-survival)")
     ap.add_argument("--tune", action="store_true", help="choose hyperparameters by inner 3-fold cross-validation")
+    ap.add_argument("--with-deepsurv", action="store_true", help="add DeepSurv (needs PyTorch)")
     ap.add_argument("--cohorts", default=",".join(D.SPEC), help="comma-separated; the four defaults and/or nhanes")
     a = ap.parse_args(argv); res = {}
     cohorts = a.cohorts.split(",")
     if a.with_rsf:
         MODELS["rsf"] = RSF
+    if a.with_deepsurv:
+        MODELS["deepsurv"] = DeepSurv
     for name in cohorts:
         ds = N.load(a.data) if name == "nhanes" else D.load(name, a.data)
         info = {"n": int(len(ds["time"])), "events": int(ds["event"].sum()), "features": int(ds["X"].shape[1])}
@@ -103,6 +114,8 @@ def main(argv=None):
         res["flchain_with_leak"] = summarise([one_split(leak, s, {"cox": Cox, "dt_gbm": DiscreteTimeGBM}) for s in range(3)])
         print("leak", {k: round(v["uno"]["mean"], 3) for k, v in res["flchain_with_leak"].items() if "uno" in v}, flush=True)
     name = "summary_tuned" if a.tune else "summary_rsf" if a.with_rsf else "summary"
+    if a.with_deepsurv:
+        name += "_deepsurv"
     if cohorts != list(D.SPEC):
         name += "_" + "_".join(cohorts)
     Path(a.out).mkdir(exist_ok=True); Path(a.out, name + ".json").write_text(json.dumps(res, indent=1))

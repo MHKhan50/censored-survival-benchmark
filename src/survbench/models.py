@@ -122,3 +122,48 @@ class RSF:
         idx = np.searchsorted(ut, grid, side="right") - 1
         S0 = np.c_[np.ones(len(S)), S]
         return S0[:, idx + 1]
+
+
+class DeepSurv:
+    """DeepSurv (Katzman et al., 2018): a small neural network trained with the Cox partial likelihood (Breslow
+    ties), full-batch Adam with weight decay; survival from the Breslow baseline hazard of the network's risk.
+    Optional dependency (PyTorch)."""
+    def __init__(self, seed: int = 0, hidden: int = 64, dropout: float = 0.2, epochs: int = 300, lr: float = 1e-3,
+                 weight_decay: float = 1e-4):
+        self.seed, self.hidden, self.dropout, self.epochs, self.lr, self.wd = seed, hidden, dropout, epochs, lr, weight_decay
+
+    def fit(self, X, t, e):
+        import torch
+        torch.manual_seed(self.seed)
+        self.p = prep().fit(X); Z = torch.tensor(self.p.transform(X), dtype=torch.float32)
+        o = np.argsort(-t); Zs = Z[o]; es = torch.tensor(e[o].astype(np.float32))
+        ts = t[o]; last = torch.tensor(np.searchsorted(-ts, -ts, side="right") - 1)
+        h = self.hidden
+        self.net = torch.nn.Sequential(torch.nn.Linear(Z.shape[1], h), torch.nn.ReLU(), torch.nn.Dropout(self.dropout),
+                                       torch.nn.Linear(h, h), torch.nn.ReLU(), torch.nn.Dropout(self.dropout),
+                                       torch.nn.Linear(h, 1))
+        opt = torch.optim.Adam(self.net.parameters(), lr=self.lr, weight_decay=self.wd)
+        n_ev = max(float(es.sum()), 1.0)
+        for _ in range(self.epochs):
+            self.net.train(); opt.zero_grad()
+            eta = self.net(Zs).squeeze(1)
+            lse = torch.logcumsumexp(eta, 0)[last]           # log of the risk-set sum, Breslow ties
+            loss = -((eta - lse) * es).sum() / n_ev
+            loss.backward(); opt.step()
+        eta = self.risk(X)
+        ut = np.unique(t[e == 1])
+        w = np.exp(eta - eta.max())
+        risk = np.array([w[t >= u].sum() for u in ut]) * np.exp(eta.max())
+        d = np.array([((t == u) & (e == 1)).sum() for u in ut])
+        self.ut, self.H0 = ut, np.cumsum(d / risk)
+        return self
+
+    def risk(self, X):
+        import torch
+        self.net.eval()
+        with torch.no_grad():
+            return self.net(torch.tensor(self.p.transform(X), dtype=torch.float32)).squeeze(1).numpy().astype(float)
+
+    def survival(self, X, grid):
+        H = np.interp(grid, self.ut, self.H0, left=0.0)
+        return np.exp(-np.outer(np.exp(np.clip(self.risk(X), -30, 30)), H))
