@@ -108,7 +108,7 @@ The table below gives each model's difference from Cox, tuned, over 20 splits:
 | Random survival forest | +0.0015 [−0.0011, +0.0041] | 15 of 20 | −0.0008 | 20 of 20 |
 
 With default settings the picture is the same: the GBM gains +0.0022 (better in 18 of 20 splits) and the forest
-gains +0.0013 (15 of 20). Tuning changes almost nothing at this size. Cox keeps its lightest penalty in every split.
+gains +0.0013 (15 of 20). Tuning changes almost nothing at this size. Cox chose the largest penalty in the grid (1.0) in every split, which is negligible with 28,000 people.
 
 **What the numbers say**
 1. **Which model, and which cohort, matter more than "ML or not", and tuning does not change that.** With every model

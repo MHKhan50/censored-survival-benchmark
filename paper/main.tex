@@ -165,8 +165,8 @@ further behind on GBSG2 ($-0.020$, better in 3 of 20 splits).
 \subsection{With 28,000 people, consistent but tiny gains}
 
 On NHANES the boosted model beat Cox in 18 of 20 splits and the forest in 15, and both improved the IBS in all 20.
-The gains were 0.002 and 0.0015 in Uno's C, a fifth of a point. Defaults and tuning gave the same result, and Cox kept
-its lightest penalty in every split. More data made the machine-learning advantage reliable; it did not make it
+The gains were 0.002 and 0.0015 in Uno's C, a fifth of a point. Defaults and tuning gave the same result; Cox chose the largest penalty in the grid in every split, which is
+negligible at this sample size. More data made the machine-learning advantage reliable; it did not make it
 large. With age, sex and routine blood measures, a linear Cox model captures nearly all the available signal.
 
 \subsection{Single splits can tell either story}
