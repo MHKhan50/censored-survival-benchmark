@@ -80,6 +80,16 @@ sex, race/ethnicity and nine routine blood measures.
 
 \section{Methods}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_design.pdf}
+\caption{Study design. Each cohort is split 20 times; imputation, scaling and hyperparameter search use the training
+part only, and every metric is computed on the held-out 30\%. Each model is compared with Cox on the same split.}
+\label{fig:design}
+\end{figure}
+
+Figure~\ref{fig:design} summarises the design.
+
 \paragraph{Models.}
 \emph{Cox} regression with Breslow ties and an L2 penalty is implemented directly in NumPy and SciPy. A test confirms
 that it recovers a known coefficient. The \emph{discrete-time GBM} expands each person into person-period rows over
@@ -95,7 +105,7 @@ fitted on the training part only.
 In the tuned analysis every model's hyperparameters are chosen by three-fold cross-validation on Uno's C inside each
 training split. The grids cover the Cox penalty (0.001 to 1), the GBM learning rate and number of leaves, and the
 forest's minimum leaf size and features per split, and DeepSurv's width (32 or 128), dropout (0.1 or 0.4) and
-learning rate. Results with default settings are also reported.
+learning rate. Results with default settings are also reported (Appendix Table~\ref{tab:defaults}); the grids and the settings chosen most often are in Appendix Table~\ref{tab:chosen}.
 
 \paragraph{Evaluation.}
 Each cohort is split 70/30 at random, stratified by event, 20 times. On the test part we compute Harrell's C
@@ -103,7 +113,7 @@ Each cohort is split 70/30 at random, stratified by event, 20 times. On the test
 and the integrated Brier score (IBS) with inverse-probability-of-censoring weights \citep{graf1999assessment}, over ten
 times between the 10th and 80th percentiles of training event times. The censoring distribution is estimated on the
 training part. For each cohort we report means, the smallest and largest difference from Cox over the 20 splits, and
-the number of splits in which a model beats Cox.
+the number of splits in which a model beats Cox. Harrell's C of every tuned model is in Appendix Table~\ref{tab:harrell}.
 
 \paragraph{Leakage check.}
 On flchain we add back one post-outcome variable, whether a cause of death is recorded, to show what leakage looks
@@ -200,6 +210,7 @@ ranged from $-0.100$ to $+0.039$; on GBSG2 from $-0.056$ to $+0.023$. A study th
 could honestly claim either model is better.
 
 \subsection{The C-index does not see censoring mistakes}
+\label{sec:ibs}
 
 The naive classifier, which treats censored people as survivors, ranked people nearly as well as Cox: Uno's C 0.792
 against 0.792 on flchain and 0.857 against 0.857 on NHANES. Its survival estimates, however, were worse than having no
@@ -258,5 +269,70 @@ None.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
+
+\clearpage
+\appendix
+\renewcommand{\thetable}{A\arabic{table}}
+\setcounter{table}{0}
+\section*{Appendix}
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Default versus tuned settings: Uno's C, mean over 20 splits, shown as default / tuned. Defaults: Cox L2
+penalty 0.01; GBM learning rate 0.05 with 15 leaves; RSF minimum leaf size 15 with $\sqrt{p}$ features per split.
+Tuning changed no conclusion; the largest change was 0.019 for the GBM on GBSG2.}
+\label{tab:defaults}
+\begin{tabular}{lccc}
+\toprule
+Cohort & Cox & GBM & RSF \\
+\midrule
+ACTG 320 & 0.730 / 0.734 & 0.698 / 0.710 & 0.719 / 0.717 \\
+WHAS500 & 0.765 / 0.765 & 0.750 / 0.756 & 0.766 / 0.763 \\
+GBSG2 & 0.656 / 0.657 & 0.636 / 0.655 & 0.679 / 0.675 \\
+flchain & 0.792 / 0.792 & 0.795 / 0.796 & 0.791 / 0.792 \\
+NHANES & 0.857 / 0.857 & 0.859 / 0.859 & 0.858 / 0.859 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Harrell's C of the tuned models, mean over 20 splits. The naive GBM, which treats censored people as
+survivors, reaches a Harrell's C close to the survival models on flchain and NHANES, although its survival curves are
+wrong (Section~\ref{sec:ibs}).}
+\label{tab:harrell}
+\begin{tabular}{lccccc}
+\toprule
+Cohort & Cox & GBM & RSF & DeepSurv & Naive GBM \\
+\midrule
+ACTG 320 & 0.743 & 0.719 & 0.727 & 0.715 & 0.696 \\
+WHAS500 & 0.766 & 0.759 & 0.764 & 0.753 & 0.744 \\
+GBSG2 & 0.661 & 0.658 & 0.682 & 0.662 & 0.619 \\
+flchain & 0.794 & 0.799 & 0.795 & 0.799 & 0.795 \\
+NHANES & 0.861 & 0.864 & 0.863 & 0.866 & 0.862 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Hyperparameters. Grids: Cox L2 in $\{0.001, 0.01, 0.1, 1\}$; GBM learning rate $\{0.03, 0.1\}$ $\times$
+leaves $\{7, 15, 31\}$; RSF minimum leaf $\{5, 15, 30\}$ $\times$ features $\{\sqrt{p}, 0.5\}$; DeepSurv width
+$\{32, 128\}$ $\times$ dropout $\{0.1, 0.4\}$ $\times$ learning rate $\{10^{-3}, 10^{-2}\}$. Cells give the setting
+chosen most often and, in brackets, in how many of the 20 splits; for Cox, the number of splits that chose the
+largest penalty.}
+\label{tab:chosen}
+\begin{tabular}{lcccc}
+\toprule
+Cohort & Cox: L2 = 1 & GBM: rate, leaves & RSF: leaf, features & DeepSurv: width, dropout, rate \\
+\midrule
+ACTG 320 & 19 & 0.03, 7 (15) & 30, $\sqrt{p}$ (10) & 32, 0.4, 0.001 (15) \\
+WHAS500 & 13 & 0.03, 7 (16) & 5, $\sqrt{p}$ (5) & 32, 0.4, 0.001 (20) \\
+GBSG2 & 14 & 0.03, 7 (17) & 5, $\sqrt{p}$ (9) & 32, 0.4, 0.001 (20) \\
+flchain & 17 & 0.03, 7 (13) & 30, 0.5 (18) & 128, 0.4, 0.001 (13) \\
+NHANES & 20 & 0.03, 15 (8) & 15, 0.5 (13) & 128, 0.4, 0.001 (16) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \end{document}
