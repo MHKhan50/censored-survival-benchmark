@@ -20,7 +20,7 @@ Columns that are known only after the outcome or that duplicate it are removed (
 FLC group; ACTG 320: the death-only time and status, the duplicate treatment code). Three flchain records with zero
 follow-up are dropped.
 
-A fifth, large cohort (`--cohorts nhanes`, `src/survbench/nhanes.py`): **NHANES 1999-2010** adults aged 20-84 linked to
+A fifth, large cohort (`--cohorts nhanes`, `src/survbench/nhanes.py`): **NHANES 1999-2010** adults aged 20-79 linked to
 the NCHS public-use mortality file (follow-up to 2019), downloaded from CDC/NCHS. It has 27,964 people, 5,732 deaths and
 15 features: age, sex, race/ethnicity and nine routine blood measures. Records with any blood measure missing are
 dropped.

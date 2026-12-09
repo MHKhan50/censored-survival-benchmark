@@ -17,7 +17,7 @@ from .metrics import harrell, ibs, km, step, uno
 from .models import RSF, Cox, DeepSurv, DiscreteTimeGBM, NaiveGBM
 
 MODELS = {"cox": Cox, "dt_gbm": DiscreteTimeGBM, "naive_gbm": NaiveGBM}
-GRIDS = {"cox": [{"l2": v} for v in (1e-3, 1e-2, 1e-1, 1.0)],
+GRIDS = {"cox": [{"l2": v} for v in (1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0, 1000.0)],
          "dt_gbm": [{"learning_rate": lr, "max_leaf_nodes": l} for lr in (0.03, 0.1) for l in (7, 15, 31)],
          "rsf": [{"min_samples_leaf": l, "max_features": f} for l in (5, 15, 30) for f in ("sqrt", 0.5)],
          "deepsurv": [{"hidden": h, "dropout": d, "lr": lr} for h in (32, 128) for d in (0.1, 0.4) for lr in (1e-3, 1e-2)]}

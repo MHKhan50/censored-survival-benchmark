@@ -3,7 +3,8 @@
 race/ethnicity and nine routine blood measures (the PhenoAge panel). Files are downloaded from CDC/NCHS into
 data/nhanes/; nothing is bundled. NHANES is public-domain US government data.
 
-Adults aged 20-84 (NHANES top-codes age at 85 in the early cycles), eligible for linkage, with every blood measure."""
+Adults aged 20-79, eligible for linkage, with every blood measure. NHANES top-codes age at 85 in 1999-2006 and at 80
+in 2007-2010, so ages of 80 and over are not comparable across cycles and are excluded."""
 from __future__ import annotations
 
 import urllib.request
@@ -75,7 +76,7 @@ def frame(root: str = "data") -> pd.DataFrame:
 
 
 def select(df: pd.DataFrame) -> Dict:
-    d = df[(df.RIDAGEYR >= 20) & (df.RIDAGEYR <= 84) & (df.ELIGSTAT == 1) & (df.PERMTH_EXM > 0)]
+    d = df[(df.RIDAGEYR >= 20) & (df.RIDAGEYR <= 79) & (df.ELIGSTAT == 1) & (df.PERMTH_EXM > 0)]
     d = d.dropna(subset=list(LABS) + ["MORTSTAT"])
     X = d[list(LABS)].rename(columns=LABS).astype(float)
     X["crp"] = np.log(X["crp"] + 0.01)
