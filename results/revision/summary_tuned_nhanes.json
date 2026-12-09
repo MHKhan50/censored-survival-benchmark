@@ -1,0 +1,362 @@
+{
+ "nhanes": {
+  "data": {
+   "n": 26425,
+   "events": 4448,
+   "features": 15
+  },
+  "kaplan_meier": {
+   "harrell": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "uno": {
+    "mean": 0.5,
+    "lo": 0.5,
+    "hi": 0.5
+   },
+   "ibs": {
+    "mean": 0.06994615673814578,
+    "lo": 0.06794866918277587,
+    "hi": 0.07249119260587075
+   }
+  },
+  "cox": {
+   "harrell": {
+    "mean": 0.8483535701059377,
+    "lo": 0.8395519353666008,
+    "hi": 0.8598729883816666
+   },
+   "uno": {
+    "mean": 0.8468583588776394,
+    "lo": 0.8357328244888329,
+    "hi": 0.85903423862557
+   },
+   "ibs": {
+    "mean": 0.0540150941543053,
+    "lo": 0.05251790463440516,
+    "hi": 0.055884325959303004
+   }
+  },
+  "dt_gbm": {
+   "harrell": {
+    "mean": 0.8498672969554194,
+    "lo": 0.8423826763859446,
+    "hi": 0.8600828059718523
+   },
+   "uno": {
+    "mean": 0.8475673471060142,
+    "lo": 0.8375062398929,
+    "hi": 0.8578512496586204
+   },
+   "ibs": {
+    "mean": 0.053269231930441883,
+    "lo": 0.051632558072206784,
+    "hi": 0.055336643020213676
+   }
+  },
+  "naive_gbm": {
+   "harrell": {
+    "mean": 0.8499950289080074,
+    "lo": 0.8419416814351595,
+    "hi": 0.8596942417973904
+   },
+   "uno": {
+    "mean": 0.8469183516009642,
+    "lo": 0.8363081638417627,
+    "hi": 0.8562524498018538
+   },
+   "ibs": {
+    "mean": 0.07679015736205659,
+    "lo": 0.07420759431719257,
+    "hi": 0.07916857826350512
+   }
+  },
+  "rsf": {
+   "harrell": {
+    "mean": 0.8493748975974444,
+    "lo": 0.842873206398719,
+    "hi": 0.8601536336033462
+   },
+   "uno": {
+    "mean": 0.846467229868385,
+    "lo": 0.8366705684452734,
+    "hi": 0.8571978609810624
+   },
+   "ibs": {
+    "mean": 0.05347540802000371,
+    "lo": 0.05183148504305219,
+    "hi": 0.055495186516531736
+   }
+  },
+  "rsf_minus_cox": {
+   "uno_mean": -0.0003911290092544151,
+   "uno_min": -0.003909201502214521,
+   "uno_max": 0.004175214896554036,
+   "splits_rsf_better_uno": 8,
+   "ibs_mean": -0.0005396861343015955,
+   "splits_rsf_better_ibs": 19,
+   "n_splits": 20
+  },
+  "dt_gbm_minus_cox": {
+   "uno_mean": 0.0007089882283750848,
+   "uno_min": -0.0017386383216279055,
+   "uno_max": 0.00318233124717493,
+   "splits_gbm_better_uno": 14,
+   "ibs_mean": -0.0007458622238634162,
+   "splits_gbm_better_ibs": 20,
+   "n_splits": 20
+  },
+  "chosen_params": {
+   "cox": [
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    },
+    {
+     "l2": 100.0
+    }
+   ],
+   "dt_gbm": [
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 15
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.1,
+     "max_leaf_nodes": 7
+    },
+    {
+     "learning_rate": 0.03,
+     "max_leaf_nodes": 15
+    }
+   ],
+   "naive_gbm": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "rsf": [
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 5,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 5,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    },
+    {
+     "min_samples_leaf": 30,
+     "max_features": 0.5
+    },
+    {
+     "min_samples_leaf": 15,
+     "max_features": "sqrt"
+    }
+   ]
+  }
+ }
+}
