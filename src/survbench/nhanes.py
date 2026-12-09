@@ -7,6 +7,7 @@ Adults aged 20-79, eligible for linkage, with every blood measure. NHANES top-co
 in 2007-2010, so ages of 80 and over are not comparable across cycles and are excluded."""
 from __future__ import annotations
 
+import time
 import urllib.request
 from pathlib import Path
 from typing import Dict, List
@@ -33,17 +34,20 @@ LABS = {"LBXSAL": "albumin", "LBXSCR": "creatinine", "LBXSGL": "glucose", "LBXSA
 
 def _get(urls: List[str], dest: Path) -> None:
     last = None
-    for url in urls:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "cox-vs-ml-survival-evaluation"})
-            with urllib.request.urlopen(req, timeout=120) as r:
-                data = r.read()
-            if data[:6] == b"<!DOCT" or data[:5] == b"<html":
-                raise ValueError("HTML page instead of data")
-            dest.write_bytes(data)
-            return
-        except Exception as ex:
-            last = ex
+    for attempt in range(5):
+        for url in urls:
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "cox-vs-ml-survival-evaluation"})
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    data = r.read()
+                if data[:6] == b"<!DOCT" or data[:5] == b"<html":
+                    raise ValueError("HTML page instead of data")
+                dest.write_bytes(data)
+                return
+            except Exception as ex:
+                last = ex
+                print(f"download attempt {attempt + 1} failed for {dest.name}: {ex}", flush=True)
+        time.sleep(30 * (attempt + 1))
     raise RuntimeError(f"could not download {dest.name}: {last}")
 
 
