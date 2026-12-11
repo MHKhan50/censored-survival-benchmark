@@ -7,10 +7,10 @@ import numpy as np
 
 B, Y, R, G = "#1F4E9C", "#E3A800", "#C8102E", "#5FA65A"
 plt.rcParams.update({"font.size": 8.5, "axes.spines.top": False, "axes.spines.right": False})
-t = json.load(open("results/summary_tuned.json"))
-t["nhanes"] = json.load(open("results/kaggle-nhanes-tuned20/summary_tuned_nhanes.json"))["nhanes"]
-ds = json.load(open("results/kaggle-deepsurv/summary_tuned_deepsurv.json"))
-ds["nhanes"] = json.load(open("results/kaggle-deepsurv/summary_tuned_deepsurv_nhanes.json"))["nhanes"]
+import sys; sys.path.insert(0, "scripts")
+from paper_data import load
+t, _ = load()
+ds = t
 coh = [("actg320", "ACTG 320"), ("whas500", "WHAS500"), ("gbsg2", "GBSG2"), ("flchain", "flchain"), ("nhanes", "NHANES")]
 
 # Fig 2: Uno's C per cohort, four model families

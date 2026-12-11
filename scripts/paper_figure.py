@@ -4,15 +4,15 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-t = json.load(open("results/summary_tuned.json"))
-t["nhanes"] = json.load(open("results/kaggle-nhanes-tuned20/summary_tuned_nhanes.json"))["nhanes"]
-ds = json.load(open("results/kaggle-deepsurv/summary_tuned_deepsurv.json"))
-ds["nhanes"] = json.load(open("results/kaggle-deepsurv/summary_tuned_deepsurv_nhanes.json"))["nhanes"]
+import sys; sys.path.insert(0, "scripts")
+from paper_data import load
+t, _ = load()
+ds = t
 for c in t:
     if c in ds and "deepsurv_minus_cox" in ds[c]:
         t[c]["deepsurv_minus_cox"] = ds[c]["deepsurv_minus_cox"]
 cohorts = [("actg320", "ACTG 320\n(96 events)"), ("whas500", "WHAS500\n(215)"), ("gbsg2", "GBSG2\n(299)"),
-           ("flchain", "flchain\n(2,166)"), ("nhanes", "NHANES\n(5,732)")]
+           ("flchain", "flchain\n(2,166)"), ("nhanes", "NHANES\n(4,448)")]
 fig, ax = plt.subplots(figsize=(6.4, 3.1))
 for k, (name, col, key) in enumerate([("Discrete-time GBM", "#1F4E9C", "dt_gbm_minus_cox"),
                                        ("Random survival forest", "#E3A800", "rsf_minus_cox"),

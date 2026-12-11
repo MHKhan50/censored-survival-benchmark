@@ -21,14 +21,17 @@ FLC group; ACTG 320: the death-only time and status, the duplicate treatment cod
 follow-up are dropped.
 
 A fifth, large cohort (`--cohorts nhanes`, `src/survbench/nhanes.py`): **NHANES 1999-2010** adults aged 20-79 linked to
-the NCHS public-use mortality file (follow-up to 2019), downloaded from CDC/NCHS. It has 27,964 people, 5,732 deaths and
-15 features: age, sex, race/ethnicity and nine routine blood measures. Records with any blood measure missing are
+the NCHS public-use mortality file (follow-up to 2019), downloaded from CDC/NCHS. It has 26,425 people, 4,448 deaths and
+15 features: age, sex, four race/ethnicity indicators and nine routine blood measures (ages 80 and over are top-coded
+in NHANES, so they are left out). Records with any blood measure missing are
 dropped.
 
 ## Models
 - **Cox** proportional hazards (Breslow ties, small L2 penalty), written out in numpy/scipy and checked in a test that
   recovers a known coefficient.
 - **Discrete-time GBM:** person-period rows over 10 event-time intervals, gradient boosting for the hazard in each.
+- **Random survival forest** (scikit-survival, 300 trees) and **DeepSurv** (two-layer network with the Cox partial
+  likelihood).
 - **Naive GBM:** a classifier of "event observed" that ignores follow-up time, treating censored people as survivors
   (a common mistake).
 - **Kaplan-Meier** with no covariates as the floor.
@@ -42,112 +45,41 @@ al., 1999) over ten times between the 10th and 80th percentiles of training even
 estimated on the training part. Ranges are the 2.5th to 97.5th percentiles over splits.
 
 ## Results
-Uno's C (higher is better) and integrated Brier score (lower is better), mean over 20 splits [range].
+Every model tuned by 3-fold cross-validation inside each training split (Cox L2 grid 10^-3 to 10^6). Uno's C / integrated
+Brier score, mean over 20 splits; paper: `paper/main.pdf`.
 
-| Cohort | Cox: Uno C | GBM: Uno C | Naive: Uno C | Cox: IBS | GBM: IBS | Naive: IBS | KM: IBS |
+| Cohort | People | Events | Cox | GBM | RSF | DeepSurv | KM (IBS) |
 |---|---|---|---|---|---|---|---|
-| flchain | 0.792 [0.781, 0.803] | 0.795 [0.784, 0.805] | 0.792 | 0.081 | 0.081 | 0.127 | 0.107 |
-| GBSG2 | 0.656 [0.624, 0.702] | 0.636 [0.590, 0.672] | 0.622 | 0.158 | 0.168 | 0.245 | 0.173 |
-| WHAS500 | 0.765 [0.728, 0.804] | 0.750 [0.720, 0.799] | 0.744 | 0.145 | 0.161 | 0.218 | 0.187 |
-| ACTG 320 | 0.730 [0.623, 0.800] | 0.699 [0.631, 0.746] | 0.689 | 0.039 | 0.043 | 0.054 | 0.041 |
+| ACTG 320 | 1,151 | 96 | **0.731** / 0.0402 | 0.710 / 0.0413 | 0.717 / **0.0398** | 0.707 / 0.0429 | 0.0411 |
+| WHAS500 | 500 | 215 | **0.764** / 0.1521 | 0.757 / 0.1523 | 0.763 / **0.1497** | 0.752 / 0.1519 | 0.1869 |
+| GBSG2 | 686 | 299 | 0.657 / 0.1592 | 0.655 / 0.1568 | **0.675** / **0.1524** | 0.657 / 0.1565 | 0.1727 |
+| flchain | 7,871 | 2,166 | 0.794 / 0.0844 | 0.796 / 0.0806 | 0.792 / 0.0806 | **0.797** / **0.0804** | 0.1070 |
+| NHANES | 26,425 | 4,448 | 0.847 / 0.0540 | 0.848 / **0.0533** | 0.846 / 0.0535 | **0.850** / **0.0533** | 0.0699 |
 
-GBM minus Cox, Uno's C, per split:
+Model minus Cox in Uno's C: mean [smallest, largest] over 20 splits, and splits where the model is better.
 
-| Cohort | Mean | Smallest | Largest | Splits where GBM is better |
-|---|---|---|---|---|
-| flchain | +0.003 | −0.000 | +0.008 | 19 of 20 |
-| GBSG2 | −0.020 | −0.081 | +0.019 | 3 of 20 |
-| WHAS500 | −0.015 | −0.044 | +0.009 | 4 of 20 |
-| ACTG 320 | −0.030 | −0.117 | +0.027 | 5 of 20 |
-
-**Random survival forest** (scikit-survival, 300 trees, minimum leaf 15; same 20 splits; `results/summary_rsf.json`).
-Uno's C / integrated Brier score, mean over splits, and RSF minus Cox per split:
-
-| Cohort | Cox | Discrete-time GBM | Random survival forest | RSF − Cox, Uno's C [smallest, largest] | Splits where RSF is better (C / IBS) |
-|---|---|---|---|---|---|
-| flchain | 0.792 / 0.081 | 0.795 / 0.081 | 0.791 / 0.081 | −0.000 [−0.009, +0.006] | 10 / 15 of 20 |
-| GBSG2 | 0.656 / 0.158 | 0.636 / 0.168 | **0.679 / 0.151** | **+0.022** [−0.011, +0.050] | **18 / 19 of 20** |
-| WHAS500 | 0.765 / 0.145 | 0.750 / 0.161 | 0.766 / 0.150 | +0.001 [−0.026, +0.019] | 11 / 6 of 20 |
-| ACTG 320 | **0.730 / 0.039** | 0.698 / 0.043 | 0.719 / 0.040 | −0.011 [−0.080, +0.056] | 6 / 8 of 20 |
-
-**Tuned models.** Every model's hyperparameters chosen by 3-fold cross-validation (Uno's C) inside each training
-split: Cox penalty (0.001-1), GBM learning rate and leaves, RSF leaf size and features (`--tune`; same 20 splits;
-`results/summary_tuned.json`, which also lists the settings chosen in every split).
-
-| Cohort | Cox | GBM | RSF | GBM − Cox (splits better) | RSF − Cox (splits better) |
-|---|---|---|---|---|---|
-| flchain | 0.792 / 0.081 | **0.796** / 0.081 | 0.792 / 0.081 | +0.004 (**20 of 20**) | +0.000 (12 of 20) |
-| GBSG2 | 0.657 / 0.158 | 0.655 / 0.157 | **0.675 / 0.152** | −0.001 (9 of 20) | **+0.019 (17 of 20)** |
-| WHAS500 | **0.765 / 0.145** | 0.756 / 0.152 | 0.763 / 0.150 | −0.008 (7 of 20) | −0.002 (10 of 20) |
-| ACTG 320 | **0.734 / 0.039** | 0.710 / 0.041 | 0.717 / 0.040 | −0.024 (3 of 20) | −0.017 (4 of 20) |
-
-Uno's C / integrated Brier score, mean over 20 splits. Tuning picked the strongest Cox penalty (1.0) in most splits
-and the shallowest GBM trees (7 leaves, learning rate 0.03), a sign that these cohorts reward simple models.
-
-Leakage check on flchain: adding one post-outcome variable (whether a cause of death is recorded) raises Uno's C from
-0.79 to **0.93** for both models.
-
-### The large cohort: NHANES 1999-2010 with mortality follow-up
-Results come from the Kaggle CPU notebooks `notebooks/nhanes_survival_cpu.ipynb` and `nhanes_tuned_20splits_cpu.ipynb`.
-They are in `results/kaggle-nhanes/` and `results/kaggle-nhanes-tuned20/`. Every number below is over the same 20
-splits.
-
-| Model | Uno's C, defaults | Uno's C, tuned | IBS, tuned (lower is better) |
+| Cohort | GBM - Cox | RSF - Cox | DeepSurv - Cox |
 |---|---|---|---|
-| Kaplan-Meier | 0.500 | 0.500 | 0.0833 |
-| Cox | 0.857 | 0.857 | 0.0587 |
-| Discrete-time GBM | 0.859 | 0.859 | **0.0580** |
-| Random survival forest | 0.858 | 0.859 | **0.0580** |
-| Naive GBM (censoring ignored) | 0.857 | 0.857 | 0.0928 |
+| ACTG 320 | -0.020 [-0.079, +0.037], 4 | -0.014 [-0.052, +0.055], 5 | -0.024 [-0.117, +0.040], 5 |
+| WHAS500 | -0.008 [-0.034, +0.023], 4 | -0.002 [-0.023, +0.027], 8 | -0.012 [-0.035, +0.007], 4 |
+| GBSG2 | -0.002 [-0.047, +0.023], 8 | **+0.018** [-0.012, +0.062], 17 | +0.000 [-0.026, +0.027], 10 |
+| flchain | +0.002 [-0.001, +0.006], 16 | -0.001 [-0.006, +0.005], 6 | +0.003 [-0.005, +0.007], 18 |
+| NHANES | +0.001 [-0.002, +0.003], 14 | -0.000 [-0.004, +0.004], 8 | +0.003 [+0.000, +0.007], 20 |
 
-The table below gives each model's difference from Cox, tuned, over 20 splits:
+![Model minus Cox by cohort](docs/fig_differences.png)
 
-| Model | Uno's C [smallest, largest] | Splits better on Uno's C | IBS | Splits better on IBS |
-|---|---|---|---|---|
-| Discrete-time GBM | +0.0021 [−0.0016, +0.0041] | 18 of 20 | −0.0008 | 20 of 20 |
-| Random survival forest | +0.0015 [−0.0011, +0.0041] | 15 of 20 | −0.0008 | 20 of 20 |
+1. **No family wins everywhere.** The forest beats Cox on GBSG2; Cox is best or level on ACTG 320 and WHAS500; DeepSurv
+   leads on the two largest cohorts by 0.003.
+2. **Even with 26,425 people the gain is under half a point of C.**
+3. **Single splits can tell either story:** on ACTG 320 the boosted model's difference from Cox runs from -0.079 to +0.037.
+4. **Tune the baseline too.** With a Cox grid that stopped at a penalty of 1, boosting led on flchain by 0.004 in 20 of 20
+   splits; with the wider grid, by 0.002 in 16.
+5. **The C-index misses censoring mistakes.** The naive classifier ranks as well as Cox but its survival estimates are
+   worse than Kaplan-Meier on every cohort (IBS 0.077 against 0.070 on NHANES).
+6. **Leakage:** one post-outcome variable on flchain lifts Uno's C from 0.79 to 0.93.
 
-With default settings the picture is the same: the GBM gains +0.0022 (better in 18 of 20 splits) and the forest
-gains +0.0013 (15 of 20). Tuning changes almost nothing at this size. Cox chose the largest penalty in the grid (1.0) in every split, which is negligible with 28,000 people.
-
-### A neural model: DeepSurv
-DeepSurv (Katzman et al., 2018) is a two-layer network trained with the Cox partial likelihood. Its width, dropout
-and learning rate are tuned inside each split like the other models (`--with-deepsurv`;
-`notebooks/deepsurv_tuned_cpu.ipynb`; `results/kaggle-deepsurv/`). Tuned, 20 splits:
-
-| Cohort | Cox | DeepSurv | DeepSurv − Cox [smallest, largest] | Splits better |
-|---|---|---|---|---|
-| ACTG 320 | **0.734** | 0.707 | −0.027 [−0.113, +0.032] | 5 of 20 |
-| WHAS500 | **0.765** | 0.752 | −0.013 [−0.028, +0.011] | 2 of 20 |
-| GBSG2 | 0.657 | 0.657 | +0.001 [−0.027, +0.026] | 11 of 20 |
-| flchain | 0.792 | **0.797** | +0.005 [−0.002, +0.008] | 19 of 20 |
-| NHANES | 0.857 | **0.861** | +0.004 [+0.002, +0.006] | 20 of 20 |
-
-The neural model follows the trees, more sharply. It is the best model on the two large cohorts, but by under half a
-point of C. It is level on GBSG2 and the worst on the two smallest cohorts.
-
-**What the numbers say**
-1. **Which model, and which cohort, matter more than "ML or not", and tuning does not change that.** With every model
-   tuned inside each split, the forest still beats Cox on GBSG2 (+0.019, 17 of 20 splits), the boosted model now edges
-   ahead on the large flchain cohort in all 20 splits but by only 0.004, both tie with Cox on WHAS500, and Cox stays
-   ahead on ACTG 320, which has only 96 events. A claim that "ML beats Cox" or "Cox is enough" needs the cohort, the
-   model and the tuning named.
-2. **One split can tell either story.** On ACTG 320 the difference ranges from −0.117 to +0.027 across splits, and the
-   GBM wins 5 of 20. A paper reporting a single split could honestly claim either model is better.
-3. **The C-index does not see the censoring mistake; the Brier score does.** The naive classifier ranks people almost
-   as well as Cox on flchain (Uno's C 0.792), but its survival estimates are worse than having no covariates at all
-   (IBS 0.127 against 0.107 for Kaplan-Meier). Discrimination alone is not enough to judge a survival model.
-4. **With 28,000 people the ML models win consistently, but by very little.** On NHANES the boosted model beats Cox in
-   18 of 20 splits and gives better survival estimates in all 20. The gain, however, is about 0.002 in C, a fifth of a
-   point. More data makes the ML advantage reliable, but it does not make it large. With routine blood measures and
-   age, a well-specified Cox model captures nearly all the signal. The naive classifier again ranks as well as the
-   others but gives the worst survival estimates (IBS 0.093, against 0.083 for Kaplan-Meier).
-5. **A single leaked variable looks like a breakthrough.** A jump from 0.79 to 0.93 is what leakage looks like; any
-   survival result far above the field should be checked for post-outcome information first.
-
-**Limits.** Five cohorts, three model families, hyperparameter grids are small (four to six settings per model); the discrete-time
-survival function is read at the start of each interval, which slightly overstates survival; no external validation
-across cohorts.
+Result files: `results/revision/` (tuned runs used in the paper), `results/summary_rsf.json` and
+`results/revision/summary_rsf_nhanes.json` (defaults).
 
 ## Run
 ```bash

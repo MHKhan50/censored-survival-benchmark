@@ -2,14 +2,10 @@
 import json
 from collections import Counter
 
-R = "results/"
-default = json.load(open(R + "summary_rsf.json"))
-default["nhanes"] = json.load(open(R + "kaggle-nhanes/summary_rsf_nhanes.json"))["nhanes"]
-tuned = json.load(open(R + "summary_tuned.json"))
-tuned["nhanes"] = json.load(open(R + "kaggle-nhanes-tuned20/summary_tuned_nhanes.json"))["nhanes"]
-deep = json.load(open(R + "kaggle-deepsurv/summary_tuned_deepsurv.json"))
-deep["nhanes"] = json.load(open(R + "kaggle-deepsurv/summary_tuned_deepsurv_nhanes.json"))["nhanes"]
-ORDER = [("actg320", "ACTG 320"), ("whas500", "WHAS500"), ("gbsg2", "GBSG2"), ("flchain", "flchain"), ("nhanes", "NHANES")]
+import sys; sys.path.insert(0, "scripts")
+from paper_data import load, ORDER
+tuned, default = load()
+deep = tuned
 
 print("% Table A1: default vs tuned, Uno's C")
 for k, n in ORDER:
